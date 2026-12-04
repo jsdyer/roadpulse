@@ -1,4 +1,5 @@
 """CI-only browser smoke. Real source fixture plus labelled in-memory comparison variants."""
+import os
 import functools
 import base64
 import http.server
@@ -17,7 +18,7 @@ def main():
  thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
  try:
   with sync_playwright() as p:
-   browser=p.chromium.launch()
+   browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
    page=browser.new_page(viewport={'width':1440,'height':1000},accept_downloads=True)
    failures=[];page.on('pageerror',lambda e:failures.append(str(e)))
    # Never fetch OpenStreetMap tiles in automation. Interactive geometry is real;
@@ -87,6 +88,19 @@ def main():
    expect(failed_map.locator('[data-map-event]')).not_to_have_count(0)
    expect(failed_map.locator('.event-card').first).to_be_attached()
    failed_map.close()
+   for slug,code in [('manitoba','mb'),('ontario','on')]:
+    page.locator('.province-picker a',has_text=slug.title()).click()
+    expect(page.locator('body')).to_have_attribute('data-province',code)
+    expect(page.locator('#save-json')).to_be_enabled()
+    if page.locator('#total-count').inner_text()=='0':continue
+    page.locator('.event-card').first.wait_for()
+    assert page.locator('#detail .event-id').inner_text().startswith(code+'511/')
+    assert page.locator('#watch-list button').count()==0
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    assert 'Esri Canada' in page.locator('#map-attribution').inner_text()
+    with page.expect_download() as download:
+     page.locator('#save-json').click()
+    assert json.loads(download.value.path().read_text())['publisher'].startswith(slug.title())
    assert not failures,failures
    browser.close()
  finally:server.shutdown();server.server_close()

@@ -1,20 +1,26 @@
 # Road Pulse
 
-Dated British Columbia road observations from the official, keyless DriveBC Open511 API. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
+Compare dated road reports in British Columbia, Manitoba and Ontario. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
 
 <!-- coolcode:guide -->
-Search any road, town or event ID in the captured BC feed, choose an area/severity/type, and explore the matching events on the interactive map. Lines retain the source's reported road geometry; dots show source points. Click either a map feature or a list entry to select the same event receipt. **Fit results** frames every mapped result, **Zoom to selected** focuses one event, and **Show on this map** returns from a receipt to its location. The keyboard-accessible event list stays available, including records without usable coordinates. The initial capture contains real DriveBC records; history grows after subsequent successful collections. The source's **ACTIVE** status includes future planned work. **ARCHIVED** does not necessarily mean reopened. An absent event is labelled **no longer in capture**, never reopened.
+Choose British Columbia, Manitoba or Ontario. Each province has its own capture dates, map and event history. Try Highway 1 in BC, HWY-10 in Manitoba or QEW in Ontario. Select a road segment, point or list entry to inspect the report and its schedule. Compare with an earlier capture to see changes. A missing report cannot confirm reopening. Check the provincial road service before travel.
 
-The map and list follow the same dated capture and filters. Grey dashed geometry represents an absent event's last known position; it does not mean the road reopened. Hide the map at any time. Background tiles load only while the map is visible; a tile-service failure leaves road geometry and receipts usable.
-
-Choose a dated capture and an earlier one to compare description, road state, schedule and other source fields by event ID. Timing notes quote relevant sentences from the source; no reopening date is invented. Open **Load last … captures** for an event's recent observation history. The observed timestamp and the source's last-update timestamp are separate. Schedule end times are planned, not verified actual outcomes.
-
-Use **Save capture JSON** for a portable receipt, **Export results CSV** for the filtered list, and **Import capture** to inspect a prior download locally. Imports are not uploaded or persisted. Saved filter views use only this browser's local storage. **Check latest saved capture** reloads published data; **Collect now** opens the GitHub workflow for the owner to run a fresh collection. Consult DriveBC for live travel decisions.
+DriveBC supplies the BC archive. Manitoba and Ontario use provincial 511 layers republished by Esri Canada. Ontario includes construction projects and event points. Manitoba combines matching event points and lines. Coverage and publisher categories differ, so counts cannot rank provincial road safety. Other road services are linked separately.
 <!-- /coolcode:guide -->
+
+## Provincial coverage
+
+- [British Columbia](https://coolcode.ca/roadpulse/) uses DriveBC Open511. ACTIVE includes planned work. ARCHIVED can mean obsolete or invalid.
+- [Manitoba](https://coolcode.ca/roadpulse/manitoba/) uses [Manitoba 511 via Esri Canada](https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02) under the [OpenMB Information and Data Use Licence](https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf). We count each event ID once. Where the point and line match by ID and road, the point supplies the report fields and a usable single line supplies the map geometry. Standalone lines remain searchable.
+- [Ontario](https://coolcode.ca/roadpulse/ontario/) contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). The [Ontario 511 service published by Esri Canada](https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a) supplies event points and construction projects. IDs are scoped to their source layer.
+
+The two mirrors can lag the provincial services. Published means present in that layer at collection. Dates without times stay as supplied. Road Pulse adapts fields for search, retains publisher attributes in JSON and leaves missing severity and location details unknown. The provincial feeds do not cover every municipal street or separate road-condition and camera layers. Sources may reuse IDs or revise data between page requests. A count change is a change in captured reports. Consult the linked official services for current travel information.
+
+Append `?q=QEW` to the Ontario page or use another road, town or event ID on any province page. Each province keeps its own saved views and accepts its own capture imports. An event link searches the latest capture, so keep a JSON download for a dated receipt.
 
 ## Expand the tool
 
-No hardcoded road whitelist: all roads in the configured feed are searchable. Edit [`web/config.json`](web/config.json), commit to `main`, and its publishing workflow refreshes the data automatically.
+All roads in the configured feeds are searchable. The API filters and default searches below apply to BC. Edit the Manitoba and Ontario shortcuts, map centres and source information in `web/provinces.json`. Edit [`web/config.json`](web/config.json), commit to `main`, and its publishing workflow refreshes the data automatically.
 
 | Setting | What to change |
 |---|---|
@@ -38,9 +44,9 @@ Collection scopes are stored with receipts. A scope change deliberately prevents
 
 - GitHub Actions → **Road Pulse · Collect, check and publish** → **Run workflow** → leave `refresh_data` checked to collect immediately.
 - Scheduled at minute 17 every six hours (UTC), subject to GitHub scheduling delays.
-- A `web/config.json` or collector change on `main` also collects. Other pushes build the retained data.
+- A `web/config.json`, `web/provinces.json` or collector change on `main` also collects. Other pushes build the retained data.
 - No API key or repository secret is needed. Pages uses GitHub Actions; workflows require repository Contents write permission to retain generated captures.
-- Source requests are sequential, with a one-second pause between pages, a 45-second timeout and a strict page cap. The complete response must validate before any published capture changes. Duplicate IDs across pages abort a refresh rather than silently imply missing records.
+- DriveBC requests are sequential, with a one-second pause between pages, a 45-second timeout and a strict page cap. The complete response must validate before any published capture changes. Duplicate IDs across pages abort a refresh rather than silently imply missing records.
 - On source failure, the workflow displays a warning and publishes the last good capture. Its old timestamp remains visible. Missing all data is a build failure.
 - The data commit uses a normal fast-forward push. A competing edit causes a visible failure rather than overwriting it.
 - A failed run does not create a capture; a successful empty **complete** feed is a real observation. No prior history is fabricated.
@@ -53,9 +59,13 @@ python3 -m unittest discover -s tests -v
 python3 scripts/build.py
 # Only when collecting fresh data:
 python3 scripts/collect.py
+python3 scripts/provincial.py mb
+python3 scripts/provincial.py on
 ```
 
 CI additionally runs the Playwright smoke test against the built Pages path. Browser tests use the real initial event fixture plus explicitly synthetic comparison variations, never published as observations.
+
+The provincial adapter requests each layer in object-ID order and checks row counts before and after pagination. Incomplete responses and duplicate IDs fail that province independently. Each successful feed updates only its own index. BC uses `web/data/index.json`, Manitoba uses `web/data/mb/index.json` and Ontario uses `web/data/on/index.json`. Commit capture files and their matching index together when refreshing locally. The offline builder generates the province pages and sitemap.
 
 ## Evidence and limits
 

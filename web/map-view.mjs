@@ -26,9 +26,9 @@ export function createRoadMap({container, status, tileStatus, fitButton, selecte
   function showTileStatus(text) { tileStatus.textContent = text; tileStatus.hidden = !text; }
   function setAttribution() {
     attribution.replaceChildren();
-    if (!settings?.tileUrl) { attribution.textContent = 'Road geometry: DriveBC · no basemap configured'; return; }
+    if (!settings?.tileUrl) { attribution.textContent = 'Road geometry · '+document.body.dataset.publisher+' · no basemap configured'; return; }
     const a = make('a', settings.attributionText); a.href = settings.attributionUrl; a.target = '_blank'; a.rel = 'noopener';
-    attribution.append(a, make('span', ' · Road geometry: DriveBC · '));
+    attribution.append(a, make('span', ' · Road geometry · '+document.body.dataset.publisher+' · '));
     const report = make('a', 'Report a map issue ↗'); report.href = 'https://www.openstreetmap.org/fixthemap'; report.target = '_blank'; report.rel = 'noopener'; attribution.append(report);
   }
   function active() { return visible && showing && !document.hidden && settings?.enabled && !failed; }

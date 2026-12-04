@@ -15,3 +15,13 @@ test('keeps estimates as source wording without inventing a deadline',()=>{asser
 test('validates malicious/malformed imports and source links',()=>{const bad=newer();bad.events.push(bad.events[0]);assert.throws(()=>validateCapture(bad),/duplicate/);assert.throws(()=>validateCapture({...base,complete:false}));assert.equal(sourceLink({url:'javascript:alert(1)'}),null);assert.equal(sourceLink({url:'https://evil.example/events/1'}),null);assert.equal(mapLink({geography:{type:'Point',coordinates:[999,49]}}),null);assert.match(mapLink({geography:{type:'Point',coordinates:[-123,49]}}),/openstreetmap.org/);});
 test('CSV preserves text and neutralizes formulas, including absent rows',()=>{const r={event:{...base.events[0],description:'=HYPERLINK("bad")'},change:'absent'};const output=csv([r],base.capturedAt);assert.match(output,/'=HYPERLINK/);assert.match(output,/absent/);assert.match(output,/observed_at/);});
 test('filters optional event fields without throwing',()=>{const e={...base.events[0]};delete e.roads;delete e.areas;delete e.description;assert.equal(filterRows([{event:e,change:'unchanged'}],{query:'no such road'}).length,0);assert.equal(filterRows([{event:e,change:'unchanged'}],{status:e.status}).length,1);});
+
+test('provincial imports stay scoped and preserve calendar-only source dates',()=>{
+ const event={id:'mb511/events/7',status:'PUBLISHED',created:'',updated:'2026-10-04'};
+ const source='https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Manitoba_511/FeatureServer';
+ const capture={...base,source,scope:{source,filters:{layers:'events, lines'}},events:[event]};
+ assert.equal(validateCapture(capture,'mb').events[0].updated,'2026-10-04');
+ assert.throws(()=>validateCapture(capture,'bc'),/province/);
+ assert.throws(()=>validateCapture({...capture,events:[{...event,id:'on511/events/7'}]},'mb'));
+ assert.match(sourceLink(event),/^https:\/\/www.arcgis.com\//);
+});

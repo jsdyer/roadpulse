@@ -1,0 +1,25 @@
+{
+  "bc": {
+    "name": "British Columbia", "path": "", "publisher": "DriveBC",
+    "source": "https://api.open511.gov.bc.ca/events", "live": "https://www.drivebc.ca/",
+    "catalog": "https://api.open511.gov.bc.ca/help",
+    "licence": "Open Government Licence – British Columbia", "terms": "https://pub.data.gov.bc.ca/license/OGL-vbc2.0.pdf",
+    "coverage": "DriveBC Open511 incidents, construction and weather reports. Active records can include future work."
+  },
+  "mb": {
+    "name": "Manitoba", "path": "manitoba/", "publisher": "Manitoba 511",
+    "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Manitoba_511/FeatureServer",
+    "live": "https://www.manitoba511.ca/", "catalog": "https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02",
+    "licence": "OpenMB Information and Data Use Licence", "terms": "https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf",
+    "coverage": "Manitoba 511 events via Esri Canada. Matching points and road segments count once. Separate winter road, camera and surface condition layers are outside this view.",
+    "layers": {"1":"events","2":"lines"}, "center": [53,-98], "quickSearches": ["HWY-1","HWY-10","Bridge","Detour"]
+  },
+  "on": {
+    "name": "Ontario", "path": "ontario/", "publisher": "Ontario 511",
+    "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Ontario_511/FeatureServer",
+    "live": "https://511on.ca/", "catalog": "https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a",
+    "licence": "Open Government Licence – Ontario", "terms": "https://www.ontario.ca/page/open-government-licence-ontario",
+    "coverage": "Ontario 511 event points and construction projects via Esri Canada. The two layers have separate IDs. Camera and winter road condition layers are outside this view.",
+    "layers": {"0":"events","1":"projects"}, "center": [48,-85], "quickSearches": ["401","QEW","Toronto","Ramp"]
+  }
+}

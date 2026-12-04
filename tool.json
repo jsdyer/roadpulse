@@ -1,14 +1,19 @@
 {
   "id": "roadpulse",
   "title": "Road Pulse",
-  "description": "Follow BC road incidents, construction and reopening estimates through dated DriveBC captures.",
+  "description": "Map dated road reports in British Columbia, Manitoba and Ontario. Compare incidents and construction across saved provincial captures.",
   "category": "places",
   "tags": [
     "roads",
     "DriveBC",
     "British Columbia",
     "incidents",
-    "history"
+    "history",
+    "Manitoba",
+    "Ontario",
+    "511",
+    "construction",
+    "road closures"
   ],
   "icon": "route",
   "url": "/roadpulse/",
@@ -17,7 +22,63 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Dated DriveBC Open511 events, collected every six hours. Compare event IDs, source schedules and timing notes without treating disappearance as reopening.",
-    "cadence": "Every 6 hours"
+    "detail": "DriveBC supplies British Columbia reports. Esri Canada republishes Manitoba and Ontario 511 layers. Each province has its own capture dates and coverage.",
+    "cadence": "Every 6 hours",
+    "probes": [
+      {
+        "label": "British Columbia capture",
+        "url": "https://coolcode.ca/roadpulse/data/index.json",
+        "path": [
+          "captures",
+          0,
+          "capturedAt"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "captures",
+            0,
+            "count"
+          ],
+          "unit": "reports"
+        }
+      },
+      {
+        "label": "Manitoba capture",
+        "url": "https://coolcode.ca/roadpulse/data/mb/index.json",
+        "path": [
+          "captures",
+          0,
+          "capturedAt"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "captures",
+            0,
+            "count"
+          ],
+          "unit": "reports"
+        }
+      },
+      {
+        "label": "Ontario capture",
+        "url": "https://coolcode.ca/roadpulse/data/on/index.json",
+        "path": [
+          "captures",
+          0,
+          "capturedAt"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "captures",
+            0,
+            "count"
+          ],
+          "unit": "reports"
+        }
+      }
+    ]
   }
 }

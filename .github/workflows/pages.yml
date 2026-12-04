@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh_data:
-        description: Collect a fresh complete DriveBC capture
+        description: Collect fresh provincial captures
         type: boolean
         default: true
 permissions:
@@ -52,7 +52,7 @@ jobs:
                       diff = subprocess.run(['git','ls-tree','-r','--name-only','HEAD'],capture_output=True,text=True,check=True).stdout.splitlines()
                   else:
                       diff = subprocess.run(['git','diff','--name-only',before,'HEAD'],capture_output=True,text=True,check=True).stdout.splitlines()
-                  refresh = bool({'web/config.json','scripts/collect.py'} & set(diff))
+                  refresh = bool({'web/config.json','web/provinces.json','scripts/collect.py','scripts/provincial.py'} & set(diff))
           with open(os.environ['GITHUB_OUTPUT'],'a') as out: out.write(f'collect={str(refresh).lower()}\n')
           PY
       - name: Collect complete DriveBC observations
@@ -66,6 +66,21 @@ jobs:
           echo '::warning::DriveBC collection failed. Publishing the last good retained capture with its original timestamp.'
           echo '### DriveBC refresh failed' >> "$GITHUB_STEP_SUMMARY"
           echo 'The last good capture is retained. Check the collection log; no incomplete observation was published.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect Manitoba 511 observations
+        id: mb
+        if: steps.refresh.outputs.collect == 'true'
+        continue-on-error: true
+        run: python3 scripts/provincial.py mb
+      - name: Collect Ontario 511 observations
+        id: on511
+        if: steps.refresh.outputs.collect == 'true'
+        continue-on-error: true
+        run: python3 scripts/provincial.py on
+      - name: Identify retained provincial editions
+        if: steps.mb.outcome == 'failure' || steps.on511.outcome == 'failure'
+        run: |
+          echo "::warning::A provincial feed failed. Its last successful edition remains in place."
+          echo "Manitoba ${{ steps.mb.outcome }}, Ontario ${{ steps.on511.outcome }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Test the application and collector
         run: |
           node --test tests/*.test.mjs
@@ -86,13 +101,13 @@ jobs:
           path: browser-checks/
           retention-days: 7
       - name: Retain successful capture in source history
-        if: steps.collect.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: (steps.collect.outcome == 'success' || steps.mb.outcome == 'success' || steps.on511.outcome == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git add web/data
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Retain dated DriveBC road observations'
+            git commit -m 'Retain dated provincial road observations'
             git push origin HEAD:main
           fi
       - name: Save reviewable site
