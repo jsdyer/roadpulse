@@ -26,7 +26,7 @@ All roads in the configured feeds are searchable. The API filters and default se
 
 | Setting | What to change |
 |---|---|
-| `quickSearches` | Any array of text queries, e.g. `"Highway 16"`, `"Golden"`. Only suggestions with matches appear. Frequently reported roads fill empty slots. Counts use the current comparison, including absent records. Shortcuts do not restrict the data. |
+| `quickSearches` | Any array of text queries, e.g. `"Highway 16"`, `"Golden"`. Only suggestions with matches appear. Frequently reported roads fill empty slots. Road buttons set an exact filter such as `=Highway 1`, which excludes Highway 10. Remove the equals sign for a partial road search. Counts use the current comparison, including absent records. Shortcuts do not restrict the data. |
 | `defaultFilters` | Initial `query`, `road`, `area`, `severity`, `type`, `status`, `since` (`YYYY-MM-DD`), `change`; empty means all. |
 | `filters` | Collection scope sent to the API. Default `{"status":"ACTIVE"}` includes all currently published active/future BC events. Add `road_name`, `area_id`, `severity`, `event_type`, `event_subtype`, `bbox`, `created`, `updated` or `in_effect_on` using the official syntax. |
 | `filters.bbox` | Optional `"-123.45,48.99,-122.45,49.49"` (west,south,east,north). Delete it to restore province-wide collection. |

@@ -29,7 +29,15 @@ test('provincial imports stay scoped and preserve calendar-only source dates',()
 import {suggestions} from '../web/model.mjs';
 test('quick searches skip empty picks and count the same comparison rows as search',()=>{
  const rows=['HWY-2','HWY-2','HWY-16'].map((name,i)=>({event:{roads:[{name}],event_type:i===2?'CLOSURES':'ROADWORK'},change:i===2?'absent':'baseline'}));
- assert.deepEqual(suggestions(rows,['Missing','Closures']),[{query:'Closures',count:1},{query:'HWY-2',count:2},{query:'HWY-16',count:1}]);
+ assert.deepEqual(suggestions(rows,['Missing','Closures']).map(({query,count})=>({query,count})),[{query:'Closures',count:1},{query:'HWY-2',count:2},{query:'HWY-16',count:1}]);
  assert.deepEqual(suggestions([],['Missing']),[]);
  for(const code of ['ab','nb'])assert.match(sourceLink({id:code+'511/events/42'}),/^https:\/\/www.arcgis.com\//);
+});
+
+test('road shortcuts distinguish Highway 1 from Highway 10 and event IDs',()=>{
+ const rows=['Highway 1','Highway 10','Highway 101'].map(name=>({event:{id:'1',roads:[{name}]}}));
+ const [pick]=suggestions(rows,['Highway 1']);
+ assert.equal(pick.count,1);
+ assert.deepEqual(filterRows(rows,pick.filter),[rows[0]]);
+ assert.equal(filterRows(rows,{road:'Highway 1'}).length,3);
 });

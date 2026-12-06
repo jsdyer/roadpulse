@@ -42,7 +42,7 @@ export function label(e) {return roadNames(e).join(' / ') || e.headline || e.id;
 export function filterRows(rows, f={}) {
   return rows.filter(({event:e,change})=>{
     const text=[e.id,e.headline,e.description,e.event_type,...(e.event_subtypes??[]),...roadNames(e),...(e.areas??[]).map(a=>a.name)].join(' ').toLowerCase();
-    return (!f.query||f.query.toLowerCase().split(/\s+/).every(q=>text.includes(q))) && (!f.road||roadNames(e).some(r=>r.toLowerCase().includes(f.road.toLowerCase()))) && (!f.area||(e.areas??[]).some(a=>a.id===f.area)) && (!f.type||e.event_type===f.type) && (!f.severity||e.severity===f.severity) && (!f.status||e.status===f.status) && (!f.since||e.updated.slice(0,10)>=f.since) && (!f.change||f.change===change);
+    return (!f.query||f.query.toLowerCase().split(/\s+/).every(q=>text.includes(q))) && (!f.road||roadNames(e).some(r=>f.road.startsWith('=') ? r.toLowerCase()===f.road.slice(1).toLowerCase() : r.toLowerCase().includes(f.road.toLowerCase()))) && (!f.area||(e.areas??[]).some(a=>a.id===f.area)) && (!f.type||e.event_type===f.type) && (!f.severity||e.severity===f.severity) && (!f.status||e.status===f.status) && (!f.since||e.updated.slice(0,10)>=f.since) && (!f.change||f.change===change);
   });
 }
 // Count using the same match rules as the search box. Drop empty examples as feeds change.
@@ -52,8 +52,11 @@ export function suggestions(rows, preferred=[], limit=5) {
   const ranked=[...roads].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name])=>name);
   const picks=[];
   for(const query of new Set([...preferred,...ranked])){
-    const count=filterRows(rows,{query}).length;
-    if(count)picks.push({query,count});
+    // A named road should never count another highway that shares its prefix.
+    const exact=roads.has(query);
+    const filter=exact ? {road:'='+query} : {query};
+    const count=filterRows(rows,filter).length;
+    if(count)picks.push({query,count,filter});
     if(picks.length>=limit)break;
   }
   return picks;
