@@ -29,14 +29,16 @@ def publish(stage, template):
         label=publisher if code=='bc' else publisher+' via Esri Canada'
         attribution=f'Road Pulse saves <a href="{info["catalog"]}">{label}</a> records. Checks are scheduled every six hours. Feed and collection delays can leave older observations in view.'
         licence=f'Contains information licensed under the <a href="{info["terms"]}">{info["licence"]}</a>.'
+        if code in ('ab','nb'):
+            licence=f'Source © Government of {name}. Adapted for independent public education. <a href="{info["terms"]}">Source and reuse terms</a>.'
         status=('DriveBC active records can include future work. Archived records can be outdated or invalid.' if code=='bc' else
                 'Published means present in the selected Esri Canada layer. It does not establish current road conditions. '
                 'We adapt field names and compare publisher IDs within each feed. IDs can change or be reused. '
                 'The mirror supplies calendar dates and has no comparable DriveBC severity scale.')
-        other_regions="""<details id="other-regions"><summary>Official road services outside these three archives</summary>
+        other_regions="""<details id="other-regions"><summary>Official road services outside these archives</summary>
         <p>These links open external services. Road Pulse does not collect their reports.</p>
-        <a href="https://511.alberta.ca/">Alberta</a> · <a href="https://hotline.gov.sk.ca/">Saskatchewan</a> ·
-        <a href="https://www.quebec511.info/">Québec</a> · <a href="https://511.gnb.ca/">New Brunswick</a> ·
+        <a href="https://hotline.gov.sk.ca/">Saskatchewan</a> ·
+        <a href="https://www.quebec511.info/">Québec</a> ·
         <a href="https://511.novascotia.ca/">Nova Scotia</a> · <a href="https://511.gov.pe.ca/">Prince Edward Island</a> ·
         <a href="https://511nl.ca/">Newfoundland and Labrador</a> · <a href="https://511yukon.ca/">Yukon</a> ·
         <a href="https://drivenwt.ca/">Northwest Territories</a></details>"""

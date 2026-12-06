@@ -42,8 +42,14 @@ def read_layer(base, fetch, timeout, urls):
 
 def event(code, layer, key, feature, line=None):
     p = feature['properties']
-    name = text(p.get('RoadwayName'))
-    if line and text(line['properties'].get('RoadwayName')) != name:
+    def road(attrs):
+        return text(attrs.get('RoadwayName') or attrs.get('RodwayName'))
+    name = road(p)
+    if line and code=='ab' and not road(line['properties']):
+        # Alberta's line layer omits road names. Only pair matching ID and category.
+        if line['properties']['EventType'] != p['EventType']:
+            raise ValueError('Point and line disagree on event type')
+    elif line and road(line['properties']) != name:
         raise ValueError('Point and line disagree on road name')
     updated = p.get('LastUpdated') or p.get('Last_Updated')
     reported = p.get('Reported')
@@ -59,6 +65,12 @@ def event(code, layer, key, feature, line=None):
     if repeat:
         schedule['recurring_schedule'] = repeat
     details = [text(p.get(k)) for k in ('Description','Comment','DetourInstructions','LanesAffected')]
+    if code=='ab':
+        details.append(text(p.get('Details')))
+    if code=='nb':
+        # Publish a factual summary. Direct readers to the original for instructions.
+        details=[text(p.get('EventSubType')), text(p.get('DirectionOfTravel'))]
+        repeat=''
     if p.get('IsFullClosure'):
         details.append('Full closure flag · '+text(p['IsFullClosure']))
     description = '\n'.join(dict.fromkeys(s for s in details if s and s!='No Data'))
@@ -69,6 +81,8 @@ def event(code, layer, key, feature, line=None):
     raw = {'attributes':p}
     if line:
         raw.update(point=feature.get('geometry'),lineAttributes=line['properties'])
+    if code=='nb':
+        raw={'fields':'Summary only. Check New Brunswick 511 for the full notice.'}
     return dict(id=f'{code}511/{layer}/{key}', status='PUBLISHED', created=reported or '', updated=updated,
                 roads=[dict(name=name,direction=text(p.get('DirectionOfTravel')))] if name else [],
                 areas=[], event_type=re.sub(r'(?<=[a-z])(?=[A-Z])','_',p['EventType']).upper(),
@@ -97,7 +111,7 @@ def collect(code, timeout=45, fetch=request_json):
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('province',choices=['mb','on'])
+    parser.add_argument('province',choices=[k for k in PROVINCES if k!='bc'])
     code=parser.parse_args().province
     config=json.loads((ROOT/'web/config.json').read_text())
     entry=save_capture(collect(code,config['timeoutSeconds']),config,ROOT/'web/data'/code)

@@ -7,7 +7,7 @@
 @media(max-width:800px){.map-heading{align-items:flex-start;flex-direction:column;padding:20px 20px 0;gap:15px}.map-heading h3{font-size:26px}.map-actions{justify-content:flex-start}.map-status{padding:0 20px}#road-map{height:430px}.map-underlay{padding:14px 20px 0}.map-help{margin-left:20px;margin-right:20px}.map-legend{gap:12px}.map-tile-status{font-size:12px}}
 @media(max-width:450px){#road-map{height:360px}.map-heading h3{font-size:25px}.map-actions button{font-size:12px;padding:8px 10px}.map-legend{font-size:11px;column-gap:14px;row-gap:9px}.map-tile-status{left:48px;font-size:11px;padding:8px}.leaflet-popup-content{max-width:220px}.map-underlay #map-attribution{font-size:11px}}
 .province-picker{padding:1rem 0;border-bottom:1px solid var(--line)}
-.province-picker>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.55rem 0}
+.province-picker>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;margin:.55rem 0}
 .province-picker a[aria-current]{background:var(--ink);color:white}
 .province-picker>div a{display:grid;gap:.3rem;padding:.9rem;border:1px solid var(--green);border-radius:.3rem;text-decoration:none}
 .province-picker>div a:hover b,.province-picker>div a:focus b{text-decoration:underline}

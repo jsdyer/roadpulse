@@ -25,3 +25,11 @@ test('provincial imports stay scoped and preserve calendar-only source dates',()
  assert.throws(()=>validateCapture({...capture,events:[{...event,id:'on511/events/7'}]},'mb'));
  assert.match(sourceLink(event),/^https:\/\/www.arcgis.com\//);
 });
+
+import {suggestions} from '../web/model.mjs';
+test('quick searches skip empty picks and count the same comparison rows as search',()=>{
+ const rows=['HWY-2','HWY-2','HWY-16'].map((name,i)=>({event:{roads:[{name}],event_type:i===2?'CLOSURES':'ROADWORK'},change:i===2?'absent':'baseline'}));
+ assert.deepEqual(suggestions(rows,['Missing','Closures']),[{query:'Closures',count:1},{query:'HWY-2',count:2},{query:'HWY-16',count:1}]);
+ assert.deepEqual(suggestions([],['Missing']),[]);
+ for(const code of ['ab','nb'])assert.match(sourceLink({id:code+'511/events/42'}),/^https:\/\/www.arcgis.com\//);
+});

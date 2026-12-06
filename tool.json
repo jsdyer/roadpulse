@@ -1,7 +1,7 @@
 {
   "id": "roadpulse",
   "title": "Road Pulse",
-  "description": "Map dated road reports in British Columbia, Manitoba and Ontario. Compare incidents and construction across saved provincial captures.",
+  "description": "Map road reports across Alberta, BC, Manitoba, New Brunswick and Ontario. Pick a road to see what changed between saved checks.",
   "category": "places",
   "tags": [
     "roads",
@@ -13,7 +13,9 @@
     "Ontario",
     "511",
     "construction",
-    "road closures"
+    "road closures",
+    "Alberta",
+    "New Brunswick"
   ],
   "icon": "route",
   "url": "/roadpulse/",
@@ -22,7 +24,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "DriveBC supplies British Columbia reports. Esri Canada republishes Manitoba and Ontario 511 layers. Each province has its own capture dates and coverage.",
+    "detail": "DriveBC and four provincial 511 feeds via Esri Canada. Each archive has separate capture dates, report types and source terms.",
     "cadence": "Every 6 hours",
     "probes": [
       {
@@ -64,6 +66,42 @@
       {
         "label": "Ontario capture",
         "url": "https://coolcode.ca/roadpulse/data/on/index.json",
+        "path": [
+          "captures",
+          0,
+          "capturedAt"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "captures",
+            0,
+            "count"
+          ],
+          "unit": "reports"
+        }
+      },
+      {
+        "label": "Alberta capture",
+        "url": "https://coolcode.ca/roadpulse/data/ab/index.json",
+        "path": [
+          "captures",
+          0,
+          "capturedAt"
+        ],
+        "precision": "minute",
+        "count_at": {
+          "path": [
+            "captures",
+            0,
+            "count"
+          ],
+          "unit": "reports"
+        }
+      },
+      {
+        "label": "New Brunswick capture",
+        "url": "https://coolcode.ca/roadpulse/data/nb/index.json",
         "path": [
           "captures",
           0,

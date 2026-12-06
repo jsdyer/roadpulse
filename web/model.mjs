@@ -5,6 +5,8 @@ export function canonical(value) {
   return JSON.stringify(value);
 }
 const sources = new Map([
+  ['https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/New_Brunswick_511/FeatureServer', 'nb'],
+  ['https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Alberta511/FeatureServer', 'ab'],
   ['https://api.open511.gov.bc.ca/events','bc'],
   ['https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Manitoba_511/FeatureServer','mb'],
   ['https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Ontario_511/FeatureServer','on']
@@ -39,14 +41,29 @@ export function roadNames(e) {return (e.roads??[]).map(r=>String(r.name??'')).fi
 export function label(e) {return roadNames(e).join(' / ') || e.headline || e.id;}
 export function filterRows(rows, f={}) {
   return rows.filter(({event:e,change})=>{
-    const text=[e.id,e.headline,e.description,...roadNames(e),...(e.areas??[]).map(a=>a.name)].join(' ').toLowerCase();
+    const text=[e.id,e.headline,e.description,e.event_type,...(e.event_subtypes??[]),...roadNames(e),...(e.areas??[]).map(a=>a.name)].join(' ').toLowerCase();
     return (!f.query||f.query.toLowerCase().split(/\s+/).every(q=>text.includes(q))) && (!f.road||roadNames(e).some(r=>r.toLowerCase().includes(f.road.toLowerCase()))) && (!f.area||(e.areas??[]).some(a=>a.id===f.area)) && (!f.type||e.event_type===f.type) && (!f.severity||e.severity===f.severity) && (!f.status||e.status===f.status) && (!f.since||e.updated.slice(0,10)>=f.since) && (!f.change||f.change===change);
   });
+}
+// Count using the same match rules as the search box. Drop empty examples as feeds change.
+export function suggestions(rows, preferred=[], limit=5) {
+  const roads=new Map();
+  for(const {event} of rows)for(const name of new Set(roadNames(event)))roads.set(name,(roads.get(name)??0)+1);
+  const ranked=[...roads].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name])=>name);
+  const picks=[];
+  for(const query of new Set([...preferred,...ranked])){
+    const count=filterRows(rows,{query}).length;
+    if(count)picks.push({query,count});
+    if(picks.length>=limit)break;
+  }
+  return picks;
 }
 export function timingNotes(e) {
   return String(e.description??'').split(/(?<=[.!?])\s+|\n/).map(s=>s.trim()).filter(s=>/reopen|re-open|estimated|estimate|next update|expected|anticipated/i.test(s));
 }
 export function sourceLink(e) {
+  if(e.id?.startsWith('ab511/'))return 'https://www.arcgis.com/home/item.html?id=092290a24e14457fad68ca404f00b477';
+  if(e.id?.startsWith('nb511/'))return 'https://www.arcgis.com/home/item.html?id=06aee05706894b7cb370628662167e38';
   if(e.id?.startsWith('on511/'))return 'https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a';
   if(e.id?.startsWith('mb511/'))return 'https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02';
   try{const u=new URL(e.url); return u.protocol==='https:'&&u.hostname==='api.open511.gov.bc.ca'&&u.pathname.startsWith('/events/')?u.href:null;}catch{return null;}}

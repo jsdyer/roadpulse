@@ -76,11 +76,21 @@ jobs:
         if: steps.refresh.outputs.collect == 'true'
         continue-on-error: true
         run: python3 scripts/provincial.py on
+      - name: Collect Alberta 511 observations
+        id: ab511
+        if: steps.refresh.outputs.collect == 'true'
+        continue-on-error: true
+        run: python3 scripts/provincial.py ab
+      - name: Collect New Brunswick 511 observations
+        id: nb511
+        if: steps.refresh.outputs.collect == 'true'
+        continue-on-error: true
+        run: python3 scripts/provincial.py nb
       - name: Identify retained provincial editions
-        if: steps.mb.outcome == 'failure' || steps.on511.outcome == 'failure'
+        if: steps.mb.outcome == 'failure' || steps.on511.outcome == 'failure' || steps.ab511.outcome == 'failure' || steps.nb511.outcome == 'failure'
         run: |
           echo "::warning::A provincial feed failed. Its last successful edition remains in place."
-          echo "Manitoba ${{ steps.mb.outcome }}, Ontario ${{ steps.on511.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Manitoba ${{ steps.mb.outcome }}, Ontario ${{ steps.on511.outcome }}, Alberta ${{ steps.ab511.outcome }}, New Brunswick ${{ steps.nb511.outcome }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Test the application and collector
         run: |
           node --test tests/*.test.mjs
@@ -101,7 +111,7 @@ jobs:
           path: browser-checks/
           retention-days: 7
       - name: Retain successful capture in source history
-        if: (steps.collect.outcome == 'success' || steps.mb.outcome == 'success' || steps.on511.outcome == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: (steps.collect.outcome == 'success' || steps.mb.outcome == 'success' || steps.on511.outcome == 'success' || steps.ab511.outcome == 'success' || steps.nb511.outcome == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git add web/data
           if ! git diff --cached --quiet; then

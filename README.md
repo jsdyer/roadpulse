@@ -1,30 +1,32 @@
 # Road Pulse
 
-Compare dated road reports in British Columbia, Manitoba and Ontario. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
+Compare dated road reports in Alberta, British Columbia, Manitoba, New Brunswick and Ontario. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
 
 <!-- coolcode:guide -->
-Choose British Columbia, Manitoba or Ontario. Each province has its own capture dates, map and event history. Try Highway 1 in BC, HWY-10 in Manitoba or QEW in Ontario. Select a road segment, point or list entry to inspect the report and its schedule. Compare with an earlier capture to see changes. A missing report cannot confirm reopening. Check the provincial road service before travel.
+Choose one of five provinces. Quick searches show matching counts and adapt to the selected comparison, including reports that disappeared. Each province has its own capture dates, map and event history. Try Highway 1 in BC, HWY-2 in Alberta, HWY-10 in Manitoba, bridge restrictions in New Brunswick or QEW in Ontario. Select a road segment, point or list entry to inspect the report and its schedule. Compare with an earlier capture to see changes. A missing report cannot confirm reopening. Check the provincial road service before travel.
 
-DriveBC supplies the BC archive. Manitoba and Ontario use provincial 511 layers republished by Esri Canada. Ontario includes construction projects and event points. Manitoba combines matching event points and lines. Coverage and publisher categories differ, so counts cannot rank provincial road safety. Other road services are linked separately.
+DriveBC supplies the BC archive. Alberta, Manitoba, New Brunswick and Ontario use provincial 511 layers republished by Esri Canada. Ontario includes construction projects and event points. Manitoba combines matching event points and lines. Coverage and publisher categories differ, so counts cannot rank provincial road safety. Other road services are linked separately.
 <!-- /coolcode:guide -->
 
 ## Provincial coverage
 
+- [Alberta](https://coolcode.ca/roadpulse/alberta/) adapts © Government of Alberta 511 event points and segments [via Esri Canada](https://www.arcgis.com/home/item.html?id=092290a24e14457fad68ca404f00b477) for public, non-commercial education. See the source terms before reuse. Its line layer omits road names. A matched point supplies the name. A segment without a matching point remains visible by event ID.
+- [New Brunswick](https://coolcode.ca/roadpulse/new-brunswick/) summarizes Government of New Brunswick 511 facts [via Esri Canada](https://www.arcgis.com/home/item.html?id=06aee05706894b7cb370628662167e38). Point and line records with the same ID and road count once. Check [New Brunswick 511](https://511.gnb.ca/) for the original instructions, detours and schedules. Detailed prose and raw source rows are excluded from this archive. Consult the publisher for reuse terms.
 - [British Columbia](https://coolcode.ca/roadpulse/) uses DriveBC Open511. ACTIVE includes planned work. ARCHIVED can mean obsolete or invalid.
 - [Manitoba](https://coolcode.ca/roadpulse/manitoba/) uses [Manitoba 511 via Esri Canada](https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02) under the [OpenMB Information and Data Use Licence](https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf). We count each event ID once. Where the point and line match by ID and road, the point supplies the report fields and a usable single line supplies the map geometry. Standalone lines remain searchable.
 - [Ontario](https://coolcode.ca/roadpulse/ontario/) contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). The [Ontario 511 service published by Esri Canada](https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a) supplies event points and construction projects. IDs are scoped to their source layer.
 
-The two mirrors can lag the provincial services. Published means present in that layer at collection. Dates without times stay as supplied. Road Pulse adapts fields for search, retains publisher attributes in JSON and leaves missing severity and location details unknown. The provincial feeds do not cover every municipal street or separate road-condition and camera layers. Sources may reuse IDs or revise data between page requests. A count change is a change in captured reports. Consult the linked official services for current travel information.
+The mirrors can lag the provincial services. Published means present in that layer at collection. Dates without times stay as supplied. Road Pulse adapts fields for search, retains publisher attributes in JSON except in the New Brunswick summary and leaves missing severity and location details unknown. The provincial feeds do not cover every municipal street or separate road-condition and camera layers. Sources may reuse IDs or revise data between page requests. A count change is a change in captured reports. Consult the linked official services for current travel information.
 
 Append `?q=QEW` to the Ontario page or use another road, town or event ID on any province page. Each province keeps its own saved views and accepts its own capture imports. An event link searches the latest capture, so keep a JSON download for a dated receipt.
 
 ## Expand the tool
 
-All roads in the configured feeds are searchable. The API filters and default searches below apply to BC. Edit the Manitoba and Ontario shortcuts, map centres and source information in `web/provinces.json`. Edit [`web/config.json`](web/config.json), commit to `main`, and its publishing workflow refreshes the data automatically.
+All roads in the configured feeds are searchable. The API filters and default searches below apply to BC. Edit the provincial shortcuts, map centres and source information in `web/provinces.json`. Edit [`web/config.json`](web/config.json), commit to `main`, and its publishing workflow refreshes the data automatically.
 
 | Setting | What to change |
 |---|---|
-| `quickSearches` | Any array of text queries, e.g. `"Highway 16"`, `"Golden"`. Shortcuts do not restrict the data. |
+| `quickSearches` | Any array of text queries, e.g. `"Highway 16"`, `"Golden"`. Only suggestions with matches appear. Frequently reported roads fill empty slots. Counts use the current comparison, including absent records. Shortcuts do not restrict the data. |
 | `defaultFilters` | Initial `query`, `road`, `area`, `severity`, `type`, `status`, `since` (`YYYY-MM-DD`), `change`; empty means all. |
 | `filters` | Collection scope sent to the API. Default `{"status":"ACTIVE"}` includes all currently published active/future BC events. Add `road_name`, `area_id`, `severity`, `event_type`, `event_subtype`, `bbox`, `created`, `updated` or `in_effect_on` using the official syntax. |
 | `filters.bbox` | Optional `"-123.45,48.99,-122.45,49.49"` (west,south,east,north). Delete it to restore province-wide collection. |
@@ -61,6 +63,8 @@ python3 scripts/build.py
 python3 scripts/collect.py
 python3 scripts/provincial.py mb
 python3 scripts/provincial.py on
+python3 scripts/provincial.py ab
+python3 scripts/provincial.py nb
 ```
 
 CI additionally runs the Playwright smoke test against the built Pages path. Browser tests use the real initial event fixture plus explicitly synthetic comparison variations, never published as observations.

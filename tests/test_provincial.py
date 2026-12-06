@@ -32,3 +32,24 @@ class Provinces(unittest.TestCase):
         for batch in ([],[feature(1),feature(1)]):
             with self.assertRaises(ValueError):
                 read_layer('https://example.org',lambda url,t:{'count':2} if 'returnCountOnly' in url else {'type':'FeatureCollection','features':batch},1,[])
+
+    def test_alberta_unnamed_segment_and_new_brunswick_spelling(self):
+        def fetch(url,timeout):
+            if 'returnCountOnly' in url:return {'count':1}
+            line=any(k in url for k in ['/2/query','/4/query'])
+            f=feature(42,line)
+            p=f['properties']
+            if 'New_Brunswick' in url:
+                p['RodwayName']=p.pop('RoadwayName')
+                p.update(IsFullClosure='Yes',Details='Omit prose',Description='Omit prose')
+            elif line:
+                p.pop('RoadwayName')
+            return {'type':'FeatureCollection','features':[f]}
+        for code in ('ab','nb'):
+            events=collect(code,fetch=fetch)['events']
+            self.assertEqual(len(events),1)
+            self.assertEqual(events[0]['roads'][0]['name'],'HWY-1')
+            self.assertEqual(events[0]['geography']['type'],'LineString')
+            if code=='nb':
+                self.assertNotIn('Omit prose',str(events))
+                self.assertIn('Yes',events[0]['description'])

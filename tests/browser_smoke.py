@@ -88,19 +88,21 @@ def main():
    expect(failed_map.locator('[data-map-event]')).not_to_have_count(0)
    expect(failed_map.locator('.event-card').first).to_be_attached()
    failed_map.close()
-   for slug,code in [('manitoba','mb'),('ontario','on')]:
-    page.locator('.province-picker a',has_text=slug.title()).click()
+   for slug,code in [('manitoba','mb'),('ontario','on'),('alberta','ab'),('new-brunswick','nb')]:
+    page.locator('.province-picker a',has_text=slug.replace('-',' ').title()).click()
     expect(page.locator('body')).to_have_attribute('data-province',code)
     expect(page.locator('#save-json')).to_be_enabled()
     if page.locator('#total-count').inner_text()=='0':continue
     page.locator('.event-card').first.wait_for()
     assert page.locator('#detail .event-id').inner_text().startswith(code+'511/')
+    page.locator('#quick-searches button').first.click()
+    expect(page.locator('.event-card').first).to_be_visible()
     assert page.locator('#watch-list button').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     assert 'Esri Canada' in page.locator('#map-attribution').inner_text()
     with page.expect_download() as download:
      page.locator('#save-json').click()
-    assert json.loads(download.value.path().read_text())['publisher'].startswith(slug.title())
+    assert json.loads(download.value.path().read_text())['publisher'].startswith(slug.replace('-',' ').title())
    assert not failures,failures
    browser.close()
  finally:server.shutdown();server.server_close()

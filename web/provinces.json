@@ -1,25 +1,113 @@
 {
   "bc": {
-    "name": "British Columbia", "path": "", "publisher": "DriveBC",
-    "source": "https://api.open511.gov.bc.ca/events", "live": "https://www.drivebc.ca/",
+    "name": "British Columbia",
+    "path": "",
+    "publisher": "DriveBC",
+    "source": "https://api.open511.gov.bc.ca/events",
+    "live": "https://www.drivebc.ca/",
     "catalog": "https://api.open511.gov.bc.ca/help",
-    "licence": "Open Government Licence – British Columbia", "terms": "https://pub.data.gov.bc.ca/license/OGL-vbc2.0.pdf",
+    "licence": "Open Government Licence – British Columbia",
+    "terms": "https://pub.data.gov.bc.ca/license/OGL-vbc2.0.pdf",
     "coverage": "DriveBC Open511 incidents, construction and weather reports. Active records can include future work."
   },
   "mb": {
-    "name": "Manitoba", "path": "manitoba/", "publisher": "Manitoba 511",
+    "name": "Manitoba",
+    "path": "manitoba/",
+    "publisher": "Manitoba 511",
     "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Manitoba_511/FeatureServer",
-    "live": "https://www.manitoba511.ca/", "catalog": "https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02",
-    "licence": "OpenMB Information and Data Use Licence", "terms": "https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf",
+    "live": "https://www.manitoba511.ca/",
+    "catalog": "https://www.arcgis.com/home/item.html?id=0c86269e06024d67a753fd3337c00a02",
+    "licence": "OpenMB Information and Data Use Licence",
+    "terms": "https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf",
     "coverage": "Manitoba 511 events via Esri Canada. Matching points and road segments count once. Separate winter road, camera and surface condition layers are outside this view.",
-    "layers": {"1":"events","2":"lines"}, "center": [53,-98], "quickSearches": ["HWY-1","HWY-10","Bridge","Detour"]
+    "layers": {
+      "1": "events",
+      "2": "lines"
+    },
+    "center": [
+      53,
+      -98
+    ],
+    "quickSearches": [
+      "HWY-1",
+      "HWY-10",
+      "Bridge",
+      "Detour"
+    ]
   },
   "on": {
-    "name": "Ontario", "path": "ontario/", "publisher": "Ontario 511",
+    "name": "Ontario",
+    "path": "ontario/",
+    "publisher": "Ontario 511",
     "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Ontario_511/FeatureServer",
-    "live": "https://511on.ca/", "catalog": "https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a",
-    "licence": "Open Government Licence – Ontario", "terms": "https://www.ontario.ca/page/open-government-licence-ontario",
+    "live": "https://511on.ca/",
+    "catalog": "https://www.arcgis.com/home/item.html?id=6982052d57d944cc9efa0378841fd10a",
+    "licence": "Open Government Licence – Ontario",
+    "terms": "https://www.ontario.ca/page/open-government-licence-ontario",
     "coverage": "Ontario 511 event points and construction projects via Esri Canada. The two layers have separate IDs. Camera and winter road condition layers are outside this view.",
-    "layers": {"0":"events","1":"projects"}, "center": [48,-85], "quickSearches": ["401","QEW","Toronto","Ramp"]
+    "layers": {
+      "0": "events",
+      "1": "projects"
+    },
+    "center": [
+      48,
+      -85
+    ],
+    "quickSearches": [
+      "401",
+      "QEW",
+      "Toronto",
+      "Ramp"
+    ]
+  },
+  "ab": {
+    "name": "Alberta",
+    "path": "alberta/",
+    "publisher": "Alberta 511",
+    "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/Alberta511/FeatureServer",
+    "live": "https://511.alberta.ca/",
+    "catalog": "https://www.arcgis.com/home/item.html?id=092290a24e14457fad68ca404f00b477",
+    "licence": "Government of Alberta · 511 source terms",
+    "terms": "https://www.arcgis.com/home/item.html?id=092290a24e14457fad68ca404f00b477",
+    "coverage": "Alberta 511 via Esri Canada. Each event appears once, even when the map has both a point and a road segment. Some segments have no road name. See the map and check 511 for details.",
+    "layers": {
+      "1": "events",
+      "2": "lines"
+    },
+    "center": [
+      53,
+      -114
+    ],
+    "quickSearches": [
+      "HWY-2",
+      "HWY-16",
+      "Calgary",
+      "Closures"
+    ]
+  },
+  "nb": {
+    "name": "New Brunswick",
+    "path": "new-brunswick/",
+    "publisher": "New Brunswick 511",
+    "source": "https://services.arcgis.com/wjcPoefzjpzCgffS/arcgis/rest/services/New_Brunswick_511/FeatureServer",
+    "live": "https://511.gnb.ca/",
+    "catalog": "https://www.arcgis.com/home/item.html?id=06aee05706894b7cb370628662167e38",
+    "licence": "Government of New Brunswick · 511 source terms",
+    "terms": "https://www.arcgis.com/home/item.html?id=06aee05706894b7cb370628662167e38",
+    "coverage": "New Brunswick 511 via Esri Canada. Each event appears once, even when the map has both a point and a road segment. This view summarizes road names, dates, categories and closure flags. Check 511 for detours and detailed instructions.",
+    "layers": {
+      "0": "events",
+      "4": "lines"
+    },
+    "center": [
+      46.5,
+      -66.3
+    ],
+    "quickSearches": [
+      "Bridge",
+      "Closures",
+      "HWY-106",
+      "Restrictions"
+    ]
   }
 }
