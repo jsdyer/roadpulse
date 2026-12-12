@@ -91,6 +91,12 @@ jobs:
         run: |
           echo "::warning::A provincial feed failed. Its last successful edition remains in place."
           echo "Manitoba ${{ steps.mb.outcome }}, Ontario ${{ steps.on511.outcome }}, Alberta ${{ steps.ab511.outcome }}, New Brunswick ${{ steps.nb511.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sample Washington border waits, routes and work zones
+        id: wa
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (steps.refresh.outputs.collect == 'true' || hashFiles('web/data/wa/archive.json') == '')
+        env:
+          WSDOT_ACCESS_CODE: ${{ secrets.WSDOT_ACCESS_CODE }}
+        run: python3 scripts/washington.py
       - name: Test the application and collector
         run: |
           node --test tests/*.test.mjs
@@ -111,13 +117,13 @@ jobs:
           path: browser-checks/
           retention-days: 7
       - name: Retain successful capture in source history
-        if: (steps.collect.outcome == 'success' || steps.mb.outcome == 'success' || steps.on511.outcome == 'success' || steps.ab511.outcome == 'success' || steps.nb511.outcome == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: (steps.wa.outcome == 'success' || steps.collect.outcome == 'success' || steps.mb.outcome == 'success' || steps.on511.outcome == 'success' || steps.ab511.outcome == 'success' || steps.nb511.outcome == 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git add web/data
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Retain dated provincial road observations'
+            git commit -m 'Retain dated road observations'
             git push origin HEAD:main
           fi
       - name: Save reviewable site
