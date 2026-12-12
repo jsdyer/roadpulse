@@ -75,6 +75,13 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         from pages import publish
         publish(stage,page)
+        # Include credit in the public download without mutating the source archive.
+        archive = stage / "data/wa/archive.json"
+        if archive.is_file():
+            history = json.loads(archive.read_text(encoding="utf-8"))
+            history["attribution"] = "Data provided by WSDOT"
+            history["disclaimer"] = "https://wsdot.wa.gov/about/policies/travel-information-disclaimer"
+            archive.write_text(json.dumps(history, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)

@@ -34,6 +34,15 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
+    def test_washington_credit_is_visible_and_travels_with_the_download(self):
+        source = json.loads((self.root / "web/data/wa/archive.json").read_text())
+        build(self.root)
+        self.assertIn("Data provided by WSDOT", (self.root / "dist/index.html").read_text())
+        output = json.loads((self.root / "dist/data/wa/archive.json").read_text())
+        self.assertEqual(output["attribution"], "Data provided by WSDOT")
+        self.assertTrue(output["disclaimer"].startswith("https://wsdot.wa.gov/"))
+        self.assertEqual(source["samples"], output["samples"])
+
     def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
         for owner, slug, enabled in [
             ("jsdyer", "coolcode-tool-template", False),

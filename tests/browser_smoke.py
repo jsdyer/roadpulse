@@ -106,6 +106,7 @@ def main():
    page.locator('#query').fill('local query survives')
    page.locator('#wa-switch').click()
    page.locator('#wa-cards button').first.wait_for()
+   expect(page.locator('.wa-heading')).to_contain_text('Data provided by WSDOT')
    assert page.locator('#wa-cards button').count()>=3
    page.route('https://data.wsdot.wa.gov/**',lambda r:r.abort())
    page.locator('#wa-check').click()
