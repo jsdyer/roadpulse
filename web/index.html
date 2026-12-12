@@ -1,9 +1,70 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BC Road Closures, Construction and Reopening History · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="color-scheme" content="light"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./style.css">{{VISIT_COUNTER}}<script type="module" src="./app.mjs"></script><meta name="application-name" content="{{TITLE}}">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BC Road Closures, Construction and Reopening History · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="color-scheme" content="light"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./washington.css">{{VISIT_COUNTER}}<script type="module" src="./switch.mjs"></script><meta name="application-name" content="{{TITLE}}">
 <link rel="canonical" href="https://coolcode.ca/roadpulse/">
 </head>
 <body data-tool="{{TOOL_ID}}"><a class="skip" href="#explorer">Skip to road events</a><header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Main"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code ↗</a></nav></header>
-<main><!-- province navigation --><section class="hero"><div><p class="eyebrow"><span class="live-dot"></span> British Columbia / Road observations</p><h1>Road <em>Pulse.</em></h1><p class="intro"><!-- province name --> road reports</p><p class="hero-note"><!-- coverage --></p><a class="hero-map-link" href="#map-panel">Explore the road map ↓</a></div><div class="road-art" aria-hidden="true"><div class="route-number">BC</div><div class="road-lines"><i></i><i></i><i></i><i></i><i></i></div><p>OBSERVE<br>COMPARE<br>KEEP THE RECEIPT</p><span>01 — THE ROAD RECORD</span></div></section>
+<main>
+<nav class="wa-tabs area-switch" aria-label="Road Pulse regions"><button id="ca-switch" aria-pressed="true">Canada</button><button id="wa-switch" aria-pressed="false">Washington State</button></nav>
+<section id="washington" hidden>
+  <div class="wa-heading">
+    <div><p class="eyebrow">Road Pulse / Washington State</p>
+    <h1 id="wa-heading" tabindex="-1">Across the border.</h1></div>
+    <p>Compare waits on the way back to BC, look for slower trips or map roadwork in Washington. <a href="https://wsdot.com/Travel/Real-time/Map/">Check current conditions at WSDOT ↗</a></p>
+  </div>
+  <nav class="wa-tabs" aria-label="Explore Washington">
+    <button data-wa-view="washington">BC border waits</button>
+    <button data-wa-view="routes">Travel times</button>
+    <button data-wa-view="work-zones">Work zone map</button>
+  </nav>
+  <div id="wa-sample" class="wa-controls"><label>Saved check · Pacific time<select id="wa-date"></select></label>
+    <p id="wa-cadence" role="status">Opening saved checks…</p>
+  </div>
+  <section id="wa-washington" hidden>
+    <div class="wa-title"><h2>Heading into Canada</h2><a href="https://wsdot.wa.gov/travel/roads-bridges/border-crossings">Official border information ↗</a></div>
+    <div class="wa-controls"><label>Lane<select id="wa-lane"></select></label>
+      <button id="wa-check">Check WSDOT now</button><button class="secondary" id="wa-restore" hidden>Show saved waits</button>
+    </div>
+    <p id="wa-message" role="status"></p>
+    <div id="wa-cards"></div>
+    <p class="wa-note">Times cover the northbound queue only. No reading can mean a closed lane or an unavailable sensor. A live check requests all lanes from WSDOT and leaves the saved archive unchanged.</p>
+    <div id="wa-lane-chart"></div>
+  </section>
+  <section id="wa-routes" hidden>
+    <h2>Where did trips take longer?</h2>
+    <p>Search a city, highway or route. Select a trip to see how it compared with WSDOT’s average, then add another route. Some routes have no estimate at the chosen time.</p>
+    <div class="wa-controls">
+      <label>Route or place<input id="wa-route-query" type="search" placeholder="e.g. Tacoma or I-5"></label>
+      <label>Show first<select id="wa-order"><option value="slowest">Most minutes above average</option><option value="fastest">Most minutes below average</option><option value="longest">Longest trip</option><option value="name">Route name</option></select></label>
+    </div>
+    <p id="wa-route-stats" role="status"></p>
+    <div class="wa-split"><div class="wa-scroll" id="wa-trip-list"></div><div id="wa-trip"></div></div>
+  </section>
+  <section id="wa-work-zones" hidden>
+    <div class="wa-title"><h2>Work zones by direction</h2><button id="wa-check-work">Check WSDOT now</button></div>
+    <p id="wa-work-source" role="status">Opening the work zone feed…</p>
+    <div class="wa-controls" id="wa-filters">
+      <label>Place or project<input type="search" placeholder="Bridge, I-5, Everett…" id="wa-work-query"></label>
+      <label>Road<select id="wa-road"></select></label><label>Direction<select id="wa-direction"></select></label>
+      <label>Feed status<select id="wa-status"></select></label>
+      <label>Date within project<input id="wa-day" type="date"></label>
+      <button id="wa-reset" class="secondary">Clear</button>
+    </div>
+    <p class="wa-note">A project can cover both directions and multiple years. Individual closures may last only part of the project. Status comes from the feed and can lag.</p>
+    <p id="wa-work-stats" role="status"></p>
+    <div class="wa-split work-split">
+      <div><div id="wa-map" tabindex="0" aria-label="Washington work zones" role="region"></div>
+      <div class="wa-key"><span>● Active</span><span>● Pending</span><button class="secondary" id="wa-fit">Fit results</button></div>
+      <small>Roadwork © WSDOT · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small><p id="wa-map-note" role="status"></p><div id="wa-work-detail"></div></div>
+      <div id="wa-work-list" class="wa-scroll"></div>
+    </div>
+  </section>
+  <details id="wa-method"><summary>Washington sources, dates and privacy</summary>
+    <p>The <a href="https://apps.wsdot.wa.gov/traffic/api/">Washington State Department of Transportation</a> supplies the recorded waits and travel estimates. Times on this page use Washington’s Pacific clock. The monitor samples every six hours, so peaks between checks may be missed. Stored wait estimates are in minutes. The <a href="https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoBorderCrossingTimes/FeatureServer/0">separate crossing feed</a> can display ranges such as “Less than 5 min”.</p>
+    <p>The <a href="https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed">WSDOT work zone feed</a> uses <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The map draws approximate segments. <a href="https://wsdot.wa.gov/about/policies/travel-information-disclaimer">WSDOT disclaimer</a>.</p>
+    <p>Searches and comparisons run in this tab. Checking either feed contacts WSDOT. Viewing the map requests the displayed tiles from OpenStreetMap. <a id="wa-json" download>Download the saved wait and travel history (JSON)</a>.</p>
+  </details>
+</section>
+<div id="canada"><!-- province navigation --><section class="hero"><div><p class="eyebrow"><span class="live-dot"></span> British Columbia / Road observations</p><h1>Road <em>Pulse.</em></h1><p class="intro"><!-- province name --> road reports</p><p class="hero-note"><!-- coverage --></p><a class="hero-map-link" href="#map-panel">Explore the road map ↓</a></div><div class="road-art" aria-hidden="true"><div class="route-number">BC</div><div class="road-lines"><i></i><i></i><i></i><i></i><i></i></div><p>OBSERVE<br>COMPARE<br>KEEP THE RECEIPT</p><span>01 — THE ROAD RECORD</span></div></section>
 <section class="capture-bar" aria-label="Capture status"><div><span class="eyebrow">Latest retained observation</span><p id="capture-time">Loading saved observations…</p><span id="freshness">Scheduled collection every six hours</span></div><div class="capture-actions"><button id="refresh" type="button">Check latest saved capture ↻</button><a class="button secondary" href="https://github.com/jsdyer/roadpulse/actions/workflows/pages.yml">Collect now ↗</a></div></section>
 <p class="notice">Planning a trip? <a href="https://www.drivebc.ca/">Check current conditions at DriveBC ↗</a>. These saved observations are not live routing advice.</p><p id="message" class="message" role="status" aria-live="polite"></p>
 <section class="stats" aria-label="Capture totals"><div><strong id="total-count">—</strong><span>events captured</span></div><div><strong id="major-count">—</strong><span>major severity</span></div><div><strong id="road-count">—</strong><span>named roads</span></div><div><strong id="capture-count">—</strong><span>retained captures</span></div></section>
@@ -13,4 +74,4 @@
 <div class="comparison-controls"><label>View capture<select id="capture-select" disabled></select></label><span aria-hidden="true">←</span><label>Compare with<select id="compare-select" disabled><option value="">No earlier capture</option></select></label><p id="compare-note">A timeline begins with a first observation.</p></div>
 <div class="results-heading"><p id="result-count" role="status">Loading events…</p><label>Order by<select id="sort"><option value="updated">Most recently updated</option><option value="severity">Severity</option><option value="road">Road name</option></select></label></div><section class="map-panel" id="map-panel" aria-labelledby="map-heading"><div class="map-heading"><div><p class="eyebrow">ON THE MAP / SELECTED CAPTURE</p><h3 id="map-heading">See where the road changes.</h3></div><div class="map-actions"><button id="map-fit" class="secondary" disabled>Fit results</button><button id="map-selected" class="secondary" disabled>Zoom to selected</button><button id="map-toggle" class="secondary" aria-expanded="true" aria-controls="map-body">Hide map</button></div></div><p id="map-status" class="map-status" role="status">Loading the captured road geometry…</p><div id="map-body"><div class="map-frame"><div id="road-map" tabindex="0" role="region" aria-label="Map of filtered provincial road reports" aria-describedby="map-help map-status"></div><p id="map-tile-status" class="map-tile-status" role="status" hidden></p></div><div class="map-underlay"><div class="map-legend" aria-label="Map legend"><span><i class="map-swatch major-swatch"></i>Major</span><span><i class="map-swatch moderate-swatch"></i>Moderate</span><span><i class="map-swatch other-swatch"></i>Minor / unknown</span><span><i class="map-swatch selected-swatch"></i>Selected</span><span><i class="map-swatch absent-swatch"></i>No longer in capture</span></div><p id="map-attribution"></p></div><p id="map-help" class="map-help">Click a road segment or point to select its receipt. Drag to pan; use +/− or pinch to zoom. Keyboard: focus the map, then use arrows and +/−. <a href="#event-list">Use the event list instead ↓</a></p><p class="map-help">Lines preserve the source’s reported geometry; dots are source points, not an inferred closure length. This map shows the selected dated capture.</p></div></section><div class="workspace"><div class="event-column"><div id="event-list" class="event-list"></div><button id="more" hidden>Show 50 more events ↓</button></div><aside id="detail" class="detail" aria-label="Event details"><div class="detail-placeholder"><span class="eyebrow">THE DETAIL / EVENT RECEIPT</span><h3>Every update has a trail.</h3><p>Select an event to see the original report, timing notes and changes between captures.</p></div></aside></div></section>
 <section id="method" class="method"><p class="eyebrow">02 / Sources & method</p><div class="method-grid"><div><h2>Observations,<br>not assumptions.</h2><p><!-- attribution --></p><p><!-- licence --> Basemap © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>; <a href="https://operations.osmfoundation.org/policies/tiles/">tile usage policy</a>. Independent CoolCode project; no government endorsement.</p></div><div><h3>Read dates carefully</h3><p><b>Observed</b> means when this tool saved the feed. <b>Source updated</b> comes from the publisher. A date without a time stays on its published calendar day. Schedule ends and reopening estimates are plans, not proof that traffic resumed.</p><h3>Disappearance is not reopening</h3><p><!-- status explanation --> An event leaving a capture only proves it was absent from that observation. Changes are compared only when collection filters match.</p></div><div><h3>Your roads, your collection</h3><p>Search any road or location in the selected provincial capture. Saved filter views stay in this browser. Imports are processed locally and are not uploaded. Download receipts to keep them. When the map is visible, your browser requests the viewed background tiles from OpenStreetMap; event records and imports are not sent to the tile provider.</p><p>Change <a href="https://github.com/jsdyer/roadpulse/blob/main/web/config.json">config.json</a> to add quick searches, change API filters or bounds, and expand retention. A main-branch config change starts a new collection. <a href="https://github.com/jsdyer/roadpulse#readme">Read the setup guide ↗</a></p><p id="scope-note"></p></div></div></section>
-</main><footer><a class="brand" href="https://coolcode.ca/">CoolCode.ca</a><p>Road Pulse · Public roads, a lasting record.</p><div>{{ISSUE_LINK}} · <a href="{{SOURCE_URL}}">GitHub</a></div></footer><noscript><p class="notice">Enable JavaScript to explore saved road records. Current conditions remain available at <a href="https://www.drivebc.ca/">DriveBC</a>.</p></noscript></body></html>
+</div></main><footer><a class="brand" href="https://coolcode.ca/">CoolCode.ca</a><p>Road Pulse · Public roads, a lasting record.</p><div>{{ISSUE_LINK}} · <a href="{{SOURCE_URL}}">GitHub</a></div></footer><noscript><p class="notice">Enable JavaScript to explore saved road records. Current conditions remain available at <a href="https://www.drivebc.ca/">DriveBC</a>.</p></noscript></body></html>

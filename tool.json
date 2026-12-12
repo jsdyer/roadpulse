@@ -1,7 +1,7 @@
 {
   "id": "roadpulse",
   "title": "Road Pulse",
-  "description": "Map road reports across Alberta, BC, Manitoba, New Brunswick and Ontario. Pick a road to see what changed between saved checks.",
+  "description": "Compare saved Canadian road reports, check northbound BC border waits, compare Washington trips and map work zones.",
   "category": "places",
   "tags": [
     "roads",
@@ -15,7 +15,13 @@
     "construction",
     "road closures",
     "Alberta",
-    "New Brunswick"
+    "New Brunswick",
+    "Washington State",
+    "border waits",
+    "Peace Arch",
+    "WSDOT",
+    "travel times",
+    "work zones"
   ],
   "icon": "route",
   "url": "/roadpulse/",
@@ -23,8 +29,8 @@
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "snapshot",
-    "detail": "DriveBC and four provincial 511 feeds via Esri Canada. Each archive has separate capture dates, report types and source terms.",
+    "mode": "mixed",
+    "detail": "DriveBC, four provincial 511 feeds via Esri Canada and WSDOT. Washington combines saved waits and travel estimates with on-demand border and roadwork checks.",
     "cadence": "Every 6 hours",
     "probes": [
       {
@@ -116,6 +122,14 @@
           ],
           "unit": "reports"
         }
+      },
+      {
+        "label": "Washington travel sample",
+        "url": "https://coolcode.ca/roadpulse/data/wa/archive.json",
+        "path": [
+          "checked"
+        ],
+        "precision": "minute"
       }
     ]
   }

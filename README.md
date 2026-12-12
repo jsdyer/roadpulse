@@ -1,12 +1,31 @@
 # Road Pulse
 
-Compare dated road reports in Alberta, British Columbia, Manitoba, New Brunswick and Ontario. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
+Compare dated road reports in Alberta, British Columbia, Manitoba, New Brunswick and Ontario. Explore Washington roadwork, travel estimates and crossings into BC. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
 
 <!-- coolcode:guide -->
 Choose one of five provinces. Quick searches show matching counts and adapt to the selected comparison, including reports that disappeared. Each province has its own capture dates, map and event history. Try Highway 1 in BC, HWY-2 in Alberta, HWY-10 in Manitoba, bridge restrictions in New Brunswick or QEW in Ontario. Select a road segment, point or list entry to inspect the report and its schedule. Compare with an earlier capture to see changes. A missing report cannot confirm reopening. Check the provincial road service before travel.
 
 DriveBC supplies the BC archive. Alberta, Manitoba, New Brunswick and Ontario use provincial 511 layers republished by Esri Canada. Ontario includes construction projects and event points. Manitoba combines matching event points and lines. Coverage and publisher categories differ, so counts cannot rank provincial road safety. Other road services are linked separately.
+In Washington State, compare the same lane type at Peace Arch, Pacific Highway, Lynden and Sumas. Check WSDOT now reads the latest public report for the northbound lanes. Try Tacoma under Travel times, select a trip and choose a second route. Compare the minutes above each route’s average. On the map, narrow I-5 to one direction and choose a date within a project’s span.
 <!-- /coolcode:guide -->
+
+## Washington State
+
+The top switch keeps the current Canadian filters, selected comparison and Washington controls in the same tab. Opening Washington directly skips loading the Canadian archive. Dates in Washington views use the reporting state’s local clock.
+
+- [BC border waits](https://coolcode.ca/roadpulse/?view=washington) shows WSDOT samples heading into Canada. Compare general-purpose, NEXUS, truck or FAST truck lanes separately. A missing reading is unknown. A queue estimate excludes the drive to the crossing. A fresh check on the [public lane layer](https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoBorderCrossingTimes/FeatureServer/0) can show a range or lane status instead of a number. The two feeds can report at different times. Use StateRouteID, BorderCrossingDescription and BorderReadingTime when matching records. The app keeps the saved series intact.
+- [Travel times](https://coolcode.ca/roadpulse/?view=routes) ranks WSDOT’s published route estimates against their own reported averages in minutes. Try Snoqualmie Pass in both directions or compare Tacoma trips. Some routes lack a current reading. The comparison uses a single saved check, and each estimate carries its own source time. The driving distance converts miles to kilometres. Avoid adding overlapping route estimates together.
+- [Work zone map](https://coolcode.ca/roadpulse/?view=work-zones) uses the public [Washington Work Zone Data Exchange 4.2 feed](https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Records can cover the same project in different directions. Match by feature ID, road, direction, work window and geometry. A highway link opens the same road across the state, which can include projects far from the selected route. Map lines are approximate. A long project span alone cannot tell you when crews are present or a lane is closed. The date filter includes any day between the start and end dates in Pacific time.
+
+The two Check WSDOT now controls contact the public Washington feeds on demand. The requests fetch the complete feed without sending typed searches or map selections. Browsing the map also requests background tiles from OpenStreetMap. The latest feed time is shown even when the source is delayed. No visitor lookup schedules collection or writes results to GitHub. Consult [WSDOT travel information](https://wsdot.com/Travel/Real-time/Map/) before travel. [WSDOT disclaimer](https://wsdot.wa.gov/about/policies/travel-information-disclaimer).
+
+### Refresh and reuse
+
+Set `WSDOT_ACCESS_CODE` in this repository’s GitHub Actions secrets. The main Pages workflow runs `python3 scripts/washington.py` alongside the six-hour provincial collection. For an immediate update, run Pages on main with `refresh_data` selected. The trusted job reads the [WSDOT Traveler Information API](https://apps.wsdot.wa.gov/traffic/api/) over HTTPS. It never follows a redirect with a key. Never publish a request URL containing an access code. The collector reads all provider routes automatically. To expand the four named border corridors, add the route and CrossingName prefix to `crossings` in `web/washington-model.mjs` and verify the live description mapping. Adjust `HISTORY` in `scripts/washington.py` to change the retained check limit.
+
+- `BorderCrossings/BorderCrossingsREST.svc/GetBorderCrossingsAsJson` supplies CrossingName, Time and WaitTime.
+- `TravelTimes/TravelTimesREST.svc/GetTravelTimesAsJson` supplies TravelTimeID, TimeUpdated, CurrentTime and AverageTime.
+- [The archive](https://coolcode.ca/roadpulse/data/wa/archive.json) retains up to 120 checks, about 30 days at the normal cadence. Each sample stores UTC collection time plus wait arrays [source Unix seconds, minutes] and trip arrays [source Unix seconds, estimated minutes, average minutes]. Negative values become null. Times on the history bars identify the check, which may follow the original reading. The collector keeps the last verified travel archive and [work zone file](https://coolcode.ca/roadpulse/data/wa/work.json) independently on a failed refresh. Normal builds use saved files.
 
 ## Provincial coverage
 

@@ -7,7 +7,7 @@ const make = (tag, text, className) => {
   return element;
 };
 let leafletPromise;
-function leaflet() {
+export function leaflet() {
   if (window.L?.version === '1.9.4') return Promise.resolve(window.L);
   if (!leafletPromise) leafletPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');

@@ -80,7 +80,7 @@ def capture(crossings, routes, checked, previous):
         miles = record.get('Distance')
         km = round(miles * 1.609344, 1) if type(miles) in (float,int) and 0 < miles < 1000 else None
         loc = record.get('StartPoint') or {}
-        route_meta[key] = [label(record['Name']),label(record['Description']),km,label(loc.get('RoadName'))]
+        route_meta[key] = [label(record['Name']),label(record.get('Description')),km,label(loc.get('RoadName'))]
         times[key] = [observed(record['TimeUpdated']), minutes(record['CurrentTime']),minutes(record['AverageTime'])]
     if len(waits) < 4 or len(times) < 20:
         raise Invalid('Incomplete WSDOT data')

@@ -49,7 +49,7 @@ def publish(stage, template):
         page=page.replace('<!-- province navigation -->',nav).replace('<!-- province name -->',name)
         page=page.replace('<!-- coverage -->',escape(info['coverage'])).replace('<!-- attribution -->',attribution)
         page=page.replace('<!-- licence -->',licence).replace('<!-- status explanation -->',status)
-        page=page.replace('</main>',other_regions+'</main>').replace('British Columbia / Road observations',name+' / Road observations')
+        page=page.replace('</div></main>',other_regions+'</div></main>').replace('British Columbia / Road observations',name+' / Road observations')
         page=page.replace('BC Road Closures, Construction and Reopening History',name+' Road Reports, Construction and Event History')
         page=page.replace('class="route-number">BC','class="route-number">'+code.upper())
         page=page.replace('href="'+BASE+'"','href="'+BASE+info['path']+'"')
