@@ -1,7 +1,7 @@
 {
   "id": "roadpulse",
   "title": "Road Pulse",
-  "description": "Compare saved Canadian road reports, check northbound BC border waits, compare Washington trips and map work zones.",
+  "description": "Compare dated Canadian road reports, explore BC highway history, check border waits and map Washington work zones.",
   "category": "places",
   "tags": [
     "roads",
@@ -21,7 +21,10 @@
     "Peace Arch",
     "WSDOT",
     "travel times",
-    "work zones"
+    "work zones",
+    "Coquihalla",
+    "Fraser Canyon",
+    "highway cameras"
   ],
   "icon": "route",
   "url": "/roadpulse/",
@@ -30,7 +33,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "DriveBC, four provincial 511 feeds via Esri Canada and WSDOT. Washington combines saved waits and travel estimates with on-demand border and roadwork checks.",
+    "detail": "DriveBC captures and separate annual files for two BC corridors, four 511 feeds via Esri Canada and WSDOT waits, travel estimates and work zones.",
     "cadence": "Every 6 hours",
     "probes": [
       {

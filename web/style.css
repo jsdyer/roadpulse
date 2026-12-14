@@ -18,3 +18,26 @@
 #other-regions summary{cursor:pointer;font-weight:bold}
 .filters label[hidden]{display:none}
 @media(max-width:680px){.province-picker>div{grid-template-columns:1fr;gap:.35rem}.province-picker>div a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem}.province-picker span{text-align:right;font-size:.74rem}.province-picker b{font-size:.95rem}}
+#history-switch[hidden],#highway-history[hidden],#hh-data[hidden]{display:none!important}
+#highway-history{padding:1rem 0 3rem;line-height:1.5}
+#history-heading{font-size:clamp(38px,5vw,70px);letter-spacing:-.045em}
+#highway-history h2{font-size:clamp(26px,3.5vw,40px);margin:1.5rem 0 .45rem}
+#highway-history select{max-width:100%;min-width:0}
+#highway-history label{min-width:0}
+.hh-compare,#hh-months,.hh-split,#hh-days{display:grid;gap:.5rem}
+.hh-compare,.hh-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+#hh-months{grid-template-columns:repeat(12,minmax(0,1fr));margin:1rem 0 1.5rem}
+#hh-days{grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:.25rem}
+#hh-days span,.hh-key,#hh-source,#hh-records p{font-size:.87rem;color:var(--muted)}
+.hh-key{margin-top:.7rem}
+#hh-data button{background:var(--white);border:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;min-width:0;padding:.65rem .2rem}
+#hh-months i{height:5px;display:block;background:currentColor;align-self:flex-start}
+.hh-compare strong{font:2rem Georgia,serif}
+#hh-data button.hit{background:#c4dda9}
+#hh-data button[aria-pressed=true],#hh-data button:hover{background:var(--green);color:var(--white)}
+#hh-data button:focus-visible{outline-offset:-2px}
+.hh-split{gap:1.5rem}.hh-receipt{padding:1.1rem;background:var(--white);border-top:4px solid var(--green);align-self:start}
+#hh-records>div{padding:1rem 0;border-top:1px solid var(--line)}
+#hh-records p{margin:.15rem 0}
+#highway-history summary{font-weight:bold;cursor:pointer;margin-bottom:1rem}
+@media(max-width:850px){#hh-months{grid-template-columns:repeat(6,minmax(0,1fr))}.hh-split{grid-template-columns:1fr}#highway-history .wa-controls{display:grid;grid-template-columns:minmax(0,1fr)}#hh-days span{font-size:.75rem}}

@@ -3,6 +3,8 @@
 Compare dated road reports in Alberta, British Columbia, Manitoba, New Brunswick and Ontario. Explore Washington roadwork, travel estimates and crossings into BC. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
 
 <!-- coolcode:guide -->
+Open BC highway history and choose the Coquihalla or Fraser Canyon. Compare days with incident updates, planned work or closure mentions. Choose a month and day, then open the nearest listed camera in Highway Frame for a separate current view.
+
 Choose one of five provinces. Quick searches show matching counts and adapt to the selected comparison, including reports that disappeared. Each province has its own capture dates, map and event history. Try Highway 1 in BC, HWY-2 in Alberta, HWY-10 in Manitoba, bridge restrictions in New Brunswick or QEW in Ontario. Select a road segment, point or list entry to inspect the report and its schedule. Compare with an earlier capture to see changes. A missing report cannot confirm reopening. Check the provincial road service before travel.
 
 DriveBC supplies the BC archive. Alberta, Manitoba, New Brunswick and Ontario use provincial 511 layers republished by Esri Canada. Ontario includes construction projects and event points. Manitoba combines matching event points and lines. Coverage and publisher categories differ, so counts cannot rank provincial road safety. Other road services are linked separately.
@@ -113,3 +115,13 @@ Public GitHub repositories can have scheduled workflows disabled after 60 days o
 
 This is an interim mitigation, not a scheduling guarantee: GitHub does not document active-workflow renewal as a permanent exemption, and scheduled runs can be delayed or dropped. A scheduler on our own Linux server is the planned independent trigger. The guard does not collect data, create dummy commits, or change source/check timestamps; successful collection and published data freshness still need monitoring.
 <!-- /schedule-reliability -->
+
+## BC highway history
+
+[Coquihalla in 2025](https://coolcode.ca/roadpulse/?view=history&year=2025&road=5&kind=incident) counts 100 dates with incident updates. The Fraser Canyon selection has 55. These are dates with records, never a measure of actual road closure duration or safety. Choose a date and follow its record ID to the linked annual CSV. The camera links pass a highway number and public reference place in a URL fragment. The camera content is current and loads only in Highway Frame.
+
+The [Province of BC’s annual DriveBC CSV files](https://catalogue.data.gov.bc.ca/dataset/cdf6ab31-fa03-479a-b6e0-f9a0c71edf91) supply a fixed historical edition from 2006 to 2025 under the [Open Government Licence – British Columbia](https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc). The 2006 file has only 231 dates with provincial updates, and Highway 1 has sparse coverage in 2014–17. A white date means no matching entry, a dash no dated provincial records. Reporting and fields change over time.
+
+Run `python3 scripts/highway_history.py` when the annual publisher adds a file. The download is about 2 GB, separate from current six-hour captures. To rerun against a local copy, provide `--cache PATH` containing cat.json and the annual files named YYYY.csv. Expand SEGMENTS and sites there and check the camera names against Highway Frame. Publish the regenerated web/data/highways directory after tests pass. Fields in each row are month-day, shortened ID, category, final headline, closure mention and reference camera index.
+
+Start points for Highway 5 use latitudes 49.35–50.12 and longitudes −121.48 to −120.72, and for Highway 1 latitudes 49.40–50.24 and longitudes −121.60 to −121.27. We keep each ID once per local update date inside its file year, using localupdatetime through 2017 and UPDATED thereafter. The last revision sets type and headline. A Closed trafficpattern or ROAD_STATE or a closure phrase on any same-day revision sets the independent mention flag, including possible plans, diversions or past closures. The camera uses the closest reference point by approximate straight-line distance.

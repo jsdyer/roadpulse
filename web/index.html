@@ -4,7 +4,39 @@
 </head>
 <body data-tool="{{TOOL_ID}}"><a class="skip" href="#explorer">Skip to road events</a><header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Main"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code ↗</a></nav></header>
 <main>
-<nav class="wa-tabs area-switch" aria-label="Road Pulse regions"><button id="ca-switch" aria-pressed="true">Canada</button><button id="wa-switch" aria-pressed="false">Washington State</button></nav>
+<nav class="wa-tabs area-switch" aria-label="Road Pulse regions"><button id="ca-switch" aria-pressed="true">Canada</button><button id="history-switch" aria-pressed="false">BC highway history</button><button id="wa-switch" aria-pressed="false">Washington State</button></nav>
+<section id="highway-history" hidden>
+  <p class="eyebrow">DriveBC archive / British Columbia</p>
+  <h1 id="history-heading" tabindex="-1">A year on the highway</h1>
+  <p>Which days had incident reports on the Coquihalla? Compare update dates for two stretches of highway. <a href="https://www.drivebc.ca/">Check DriveBC for travel today ↗</a></p>
+  <div class="wa-controls">
+    <label>Highway section<select id="hh-road"></select></label>
+    <label>Archive year<select id="hh-year"></select></label>
+    <label>Look for<select id="hh-kind"><option value="incident">Incidents</option><option value="work">Planned work</option><option value="conditions">Road and weather conditions</option><option value="closed">Closure mentions</option><option value="all">All updates</option></select></label>
+  </div>
+  <p id="hh-status" role="status">Opening the annual files…</p>
+  <div id="hh-data" hidden>
+    <div id="hh-compare" class="hh-compare"></div>
+    <h2 id="hh-title">Days with updates</h2>
+    <p>Pick a month, then a date to see its records. The bars count distinct dates with matching updates. A single event can appear on several dates.</p>
+    <div id="hh-months"></div>
+    <div class="hh-split"><div>
+      <h3 id="hh-subtitle"></h3>
+      <div id="hh-days" aria-labelledby="hh-subtitle"></div>
+      <p class="hh-key"><b>Green</b> · matching updates &nbsp; <b>White</b> · no match &nbsp; <b>–</b> · no provincial records for this date</p>
+    </div>
+    <article class="hh-receipt"><h3 id="hh-day-title" aria-live="polite"></h3><div id="hh-records"></div>
+      <p><a id="hh-link">Link to this date</a> · <a id="hh-recent">Recent highway reports</a></p>
+    </article></div>
+    <p id="hh-source"></p>
+  </div>
+  <details id="history-method"><summary>Which reports count?</summary>
+    <p>The calendar counts the local update date (localupdatetime through 2017, UPDATED after that). For each ID and date, the latest matching revision supplies the category and headline. A closure mention means any revision that day had a closed road flag or wording such as “road closed”. It can refer to scheduled work, another road or earlier conditions.</p>
+    <p>Planned work groups previous planned notices and newer construction records. Incidents include hazards such as wildlife. Coverage and reporting practice vary, especially in the partial 2006 file and the sparse Highway 1 records in 2014–17. These counts cannot establish actual closure times or road safety.</p>
+    <p>We select Highway 5 or 1 using the reported start coordinates inside each approximate corridor. Updates spanning a boundary may be missing. Camera links use the nearest listed reference site to that point by straight-line distance. Check the operator’s timestamp. Camera views are separate from the archive.</p>
+    <p>Adapted from the Province of British Columbia’s <a href="https://catalogue.data.gov.bc.ca/dataset/cdf6ab31-fa03-479a-b6e0-f9a0c71edf91">Historical DriveBC Events</a>. Contains information licensed under the <a href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc">Open Government Licence – British Columbia</a>. All filters operate on saved files.</p>
+  </details>
+</section>
 <section id="washington" hidden>
   <div class="wa-heading">
     <div><p class="eyebrow">Road Pulse / Washington State</p>
