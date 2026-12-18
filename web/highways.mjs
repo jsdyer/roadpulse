@@ -1,3 +1,4 @@
+import {estimateHistory} from './estimates.mjs';
 import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv} from './highway-model.mjs';
 const el=id=>document.getElementById('hh-'+id);
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -42,6 +43,7 @@ function setValue(id,v,fall){
 function go(changes){
   const url=new URL(location.href);
   url.searchParams.delete('report');
+  if(changes.road||changes.year)url.searchParams.delete('estimate');
   url.hash='';
   for(const [k,v] of Object.entries(changes))v?url.searchParams.set(k,v):url.searchParams.delete(k);
   history.replaceState(null,'',url);
@@ -122,6 +124,62 @@ function renderTimeline(item,rows,id,year,road,chosen,opened){
   item.append(details);
 }
 
+function renderEstimates(rows,year,road,params){
+  const panel=el('estimates'),threshold=el('threshold'),picker=el('estimate');
+  const records=estimateHistory(rows,year);
+  const multiple=records.filter(r=>r.revisions>=2).length;
+  el('badge').textContent=rows.length?multiple+' with 2+ revisions':'No coverage';
+  el('scope').textContent=el('road').selectedOptions[0].text+' · '+year+' · All categories. Change the road or year above.';
+  setValue('threshold',params.get('moves'),'2');
+  const requested=params.get('estimate');
+  if(location.hash==='#hh-estimates')panel.open=true;
+  const link=()=>{
+    const query=new URLSearchParams({view:'history',year,road,moves:threshold.value,estimate:picker.value});
+    return '?'+query+'#hh-estimates';
+  };
+  function display(){
+    const record=records.find(r=>r.id===picker.value);
+    el('trace').hidden=!record;
+    el('trace-list').replaceChildren();
+    if(!record)return;
+    const {id,entries,revisions}=record;
+    el('trace-title').textContent=id+' · '+revisions+' distinct revision'+(revisions===1?'':'s')+' in one series';
+    for(const entry of entries){
+      const {day,time,text,label}=entry;
+      const row=make('li',''),stamp=make('a',year+'-'+day+' '+(time||'time missing'));
+      stamp.href=reportLink(year,road,day,id);
+      if(entry.break)row.append(make('em',entry.break+' · New series'));
+      row.append(stamp,make('strong',text||'No opening time'),make('span',label));
+      row.classList.toggle('revised',label==='New estimate');
+      el('trace-list').append(row);
+    }
+    el('trace-source').href=meta.sources[year];
+    el('trace-link').href=link();
+  }
+  function filter(id){
+    const matches=records.filter(r=>r.revisions>=Number(threshold.value));
+    picker.replaceChildren(...matches.map(r=>new Option(r.entries[0].day+' · '+r.id,r.id)));
+    picker.disabled=!matches.length;
+    if(!matches.length)picker.append(new Option('No matches',''));
+    if(matches.some(r=>r.id===id))picker.value=id;
+    el('estimate-count').textContent=!rows.length?'No coverage for this road in '+year+'.':
+      !records.length?'No opening extracts for this road and year.':
+      matches.length+' of '+records.length+' report IDs with opening extracts match.'+
+      (!matches.length?' Try another filter or year.':' Select an update timestamp to open the daily record.');
+    display();
+  }
+  function sync(){
+    const url=new URL(location.href);
+    url.searchParams.set('moves',threshold.value);
+    picker.value?url.searchParams.set('estimate',picker.value):url.searchParams.delete('estimate');
+    url.hash='hh-estimates';
+    history.replaceState(null,'',url);
+  }
+  picker.onchange=()=>{display();sync()};
+  threshold.onchange=()=>{filter(picker.value);sync()};
+  filter(requested);
+}
+
 export async function show(){
   const turn=++token;
   const params=new URLSearchParams(location.search);
@@ -172,6 +230,7 @@ export async function show(){
       (revisions?' · '+revisions.toLocaleString('en-CA')+' source rows':'')+'. Each ID counts once per year, even if it appears on multiple dates.':
       (edition.routeCounts?'No records under this road label in '+year+'.':'Only camera corridors are available in '+year+'.')+' Select a year with data below.';
     el('calendar-content').hidden=!exists;
+    renderEstimates(rows,year,road,params);
     renderYears(index,road,kind,year);
     search(rows,site,year,road);
     el('months').replaceChildren();
@@ -201,12 +260,12 @@ export async function show(){
       const item=make('div','');
       item.append(make('strong',headline||labels[type]),make('p',labels[type]+(closed?' · Closure mentioned':'')+' · ID '+id));
       if(district)item.append(make('p',district));
-      if(count)item.append(make('p',count+' source row'+(count===1?'':'s')+' · '+first+(first===last?'':' to '+last)+' as recorded'));
+      if(count)item.append(make('p',count+' source row'+(count===1?'':'s')+' · '+(first||'Time missing')+(first===last?'':' to '+(last||'time missing'))+' as recorded'));
       if(estimates){
         const info=make('details','');
         info.open=report===id;
         info.append(make('summary','Opening estimates as written'));
-        for(const [time,text] of estimates)info.append(make('p',time+' · '+text));
+        for(const [time,text] of estimates)info.append(make('p',(time||'Time missing')+' · '+(text||'No estimate')));
         info.append(make('p','Extracts may be incomplete. Verify the full wording in the source CSV. Actual opening time is unknown.'));
         item.append(info);
       }
@@ -230,6 +289,7 @@ export async function show(){
     const audit=edition.audit;
     if(audit)el('source').append(' File contains '+audit.rows.toLocaleString('en-CA')+' rows. Excluded '+audit.outsideYear.toLocaleString('en-CA')+' outside the file year, '+audit.missingID+' without IDs and '+audit.wrongWidth+' with unexpected columns.');
     el('data').hidden=false;
+    if(location.hash==='#hh-estimates')el('estimates').scrollIntoView();
     if(report&&!el('data').closest('[hidden]')&&['#hh-day-title','#hh-calendar'].includes(location.hash)&&selected.some(r=>r[1]===report))el('day-title').scrollIntoView();
     if(focus)document.querySelector('#'+focus+' [aria-pressed=true]')?.focus({preventScroll:true});
   }catch{

@@ -55,3 +55,52 @@ test('the annual download preserves blanks, zeroes, units, source and links to t
   assert.ok(lines[3].includes('https://coolcode.ca/roadpulse/?view=history&year=2012&road=route%3A+%3Dx%2C+%22A%22&kind=incident'));
   assert.ok(lines[3].endsWith('"https://example.org/2012.csv"'));
 });
+
+import {estimateHistory} from '../web/estimates.mjs';
+import {gunzipSync} from 'node:zlib';
+const extract=(day,pairs,id='same')=>[day,id,'incident','',true,0,pairs.length,'','','',pairs];
+test('Highway 1 keeps four timestamped extracts, three times and two revisions',()=>{
+  const data=JSON.parse(gunzipSync(readFileSync(new URL('../web/data/highways/2025.bin',import.meta.url))));
+  const reports=estimateHistory(data['route:Highway 1'],'2025');
+  assert.equal(reports.length,41);
+  assert.deepEqual(reports.filter(r=>r.revisions>=2).map(r=>r.id),['DBC-73417','DBC-84904']);
+  const march=reports.find(r=>r.id==='DBC-73417');
+  assert.equal(march.revisions,2);
+  assert.deepEqual(march.entries.map(e=>[e.day,e.time,e.text,e.label]),[
+    ['03-01','11:44:13','Sat Mar 1 at 1:00 PM PST','First in series'],
+    ['03-01','12:21:48','Sat Mar 1 at 1:00 PM PST','Seen before'],
+    ['03-01','12:34:42','Sat Mar 1 at 2:00 PM PST','New estimate'],
+    ['03-01','12:46:41','Sat Mar 1 at 6:00 PM PST','New estimate']
+  ]);
+  const december=reports.find(r=>r.id==='DBC-84732');
+  assert.equal(december.revisions,1);
+  assert.equal(december.entries.find(e=>e.day==='12-18').break,'Gap in dated estimates');
+});
+test('edited casing, an earlier value and equivalent time zones add no distinct revision',()=>{
+  const rows=[extract('03-01',[
+    ['13:00','Mar 1 at 1:00 PM PST'],['09:00','Mar 1 at 1:00 PM PST'],
+    ['10:00','Sat Mar 1 at 02:00 PM MST'],['11:00','mar 1 at 1pm pst'],['12:00','Mar 1 at 4pm pst']])];
+  assert.equal(estimateHistory(rows,'2025')[0].revisions,1);
+});
+test('unknowns, conflicts, missing times and changes in precision break the series',()=>{
+  for(const s of ['not available','Between 2 and 3pm','Next update 4:00 pm','3:67 pm','03:05','Feb 31 at 3pm']){
+    const pairs=[['10:00','1pm'],['11:00',s],['12:00','2pm']];
+    const [r]=estimateHistory([extract('03-01',pairs)],2025);
+    assert.equal(r.revisions,0);
+    assert.equal(r.entries[1].label,'Estimate missing or unclear');
+  }
+  const [r]=estimateHistory([extract('03-01',[['','1pm'],['11:00','2pm'],['11:00:00','3pm'],['11:00:00','3:00pm'],['12:00','4pm'],['13:00','Mar 1 at 6pm']])],2025);
+  assert.equal(r.revisions,0);
+  assert.match(r.entries[0].label,/missing/);
+  assert.match(r.entries[1].label,/Conflicting/);
+  assert.match(r.entries[3].label,/Conflicting/);
+  assert.match(r.entries[5].break,/detail/);
+});
+test('dated extracts can span consecutive days, unqualified clocks and unrelated IDs cannot',()=>{
+  const rows=[extract('12-31',[['01:00','Dec 31 at 4pm']]),extract('12-30',[['01:00','Dec 31 at 2pm'],['02:00','Dec 31 at 3pm']]),
+    extract('12-30',[['01:00','3pm']],'other'),extract('12-31',[['02:00','4pm']],'other')];
+  const data=estimateHistory(rows,'2025');
+  assert.equal(data.find(r=>r.id==='same').revisions,2);
+  assert.equal(data.find(r=>r.id==='other').revisions,0);
+  assert.equal(estimateHistory([],2025).length,0);
+});

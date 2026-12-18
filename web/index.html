@@ -9,16 +9,39 @@
   <p class="eyebrow">DriveBC archive / British Columbia</p>
   <h1 id="history-heading" tabindex="-1">BC highway history</h1>
   <p>Compare days with DriveBC updates from 2006 to 2025. Follow one report through its revisions. <a href="https://www.drivebc.ca/">Check DriveBC for travel today ↗</a></p>
-  <p><a href="?view=history&amp;year=2021&amp;road=5&amp;kind=closed&amp;day=11-15&amp;report=DBC-35063#hh-calendar">Follow the November 2021 Coquihalla mudslide →</a> · <a href="?view=history&amp;year=2025&amp;road=route%3AHighway+1&amp;kind=closed&amp;day=03-01&amp;report=DBC-73417#hh-day-title">See a Highway 1 opening estimate move from 1 to 6 pm</a></p>
+  <p><a href="?view=history&amp;year=2021&amp;road=5&amp;kind=closed&amp;day=11-15&amp;report=DBC-35063#hh-calendar">Follow the November 2021 Coquihalla mudslide →</a> · <a href="?view=history&amp;year=2025&amp;road=route%3AHighway+1&amp;estimate=DBC-73417#hh-estimates">See a Highway 1 opening estimate move from 1 to 6 pm</a></p>
   <div class="wa-controls">
     <label>Road or camera corridor<select id="hh-road"></select></label>
     <label>Archive year<select id="hh-year"></select></label>
-    <label>Look for<select id="hh-kind"><option value="incident">Incidents</option><option value="work">Planned work</option><option value="conditions">Road and weather conditions</option><option value="closed">Closure mentions</option><option value="all">All updates</option></select></label>
+    <label>Calendar filter<select id="hh-kind"><option value="incident">Incidents</option><option value="work">Planned work</option><option value="conditions">Road and weather conditions</option><option value="closed">Closure mentions</option><option value="all">All updates</option></select></label>
   </div>
   <p><a href="?view=history&amp;road=route%3AHighway+3&amp;year=2025&amp;kind=closed">Compare Highways 1, 3 and 5 across BC</a> · <a href="?view=history&amp;road=5">Return to camera corridors</a></p>
   <p id="hh-coverage" class="hh-key"></p>
   <p id="hh-status" role="status">Opening the annual files…</p>
   <div id="hh-data" hidden>
+    <details id="hh-estimates">
+      <summary>Which opening estimates kept moving? <span id="hh-badge"></span></summary>
+      <p id="hh-scope"></p>
+      <div class="hh-pickers">
+        <label>Show reports with
+          <select id="hh-threshold">
+            <option value="2">2+ distinct revisions</option>
+            <option value="1">1+ distinct revisions</option>
+            <option value="0">Any opening extract</option>
+          </select>
+        </label>
+        <label>Report by first extract
+          <select id="hh-estimate"></select>
+        </label>
+      </div>
+      <p id="hh-estimate-count" role="status"></p>
+      <div id="hh-trace">
+        <h3 id="hh-trace-title" aria-live="polite"></h3>
+        <ol id="hh-trace-list"></ol>
+        <a id="hh-trace-link">Link to this timeline</a> · <a id="hh-trace-source">Check the source CSV ↗</a>
+      </div>
+      <p class="hh-key">The first time starts a series. Two revisions require three distinct opening times. Repeats stay visible. Missing or ambiguous times, a day without an extract and annual file boundaries break the series. The actual reopening time remains unknown. <a href="#history-method">How we count</a></p>
+    </details>
     <div id="hh-compare" class="hh-compare"></div>
     <h2 id="hh-title">Days with updates</h2>
     <p id="hh-total"></p>
@@ -51,6 +74,7 @@
     <p>The calendar counts the dates written in localupdatetime through 2017 and UPDATED after that. One ID can appear on multiple dates. The timeline shows all matching dates for that ID on this stretch of road within the file year, including changes of category. Gaps leave the road’s status unknown. For each ID and date, the latest matching revision supplies the category and headline. A closure mention means any revision that day had a closed road flag or wording such as “road closed”. It can refer to scheduled work, another road or earlier conditions.</p>
     <p>Planned work groups previous planned notices and newer construction records. Incidents include hazards such as wildlife. Coverage and reporting practice vary, especially in the partial 2006 file and the sparse Highway 1 records in 2014–17. Counts describe reporting activity. A first or last update cannot establish a closure or reopening time, and the figures cannot establish road safety.</p>
     <p>Province-wide labels include all sections listed under one name. We remove trailing travel directions such as “Both directions”. Roads can change names. A source row counts toward the full-day revision group, including duplicates. The last update sets the district. Short “estimated time of opening” extracts can show a change of plan. They may omit details, and some reports have no estimate.</p>
+    <p>The estimate filter scans opening phrases across all categories for the selected road and year. We count each new time once within a series and show the highest count for the ID. We recognize single AM or PM times in common formats. Named Pacific and Mountain offsets are compared on the same clock. Estimates without a date are compared only within one update day. A change in date or zone detail starts a new series. Conflicting updates at the same timestamp break the series. Earlier free text often lacks a usable time. No matches can reflect incomplete wording or coverage. The 2018 format change and all other file boundaries stay separate.</p>
     <p>For camera corridors we select Highway 5 or 1 using the reported start coordinates inside each approximate corridor. Updates spanning a boundary may be missing. Camera links use the nearest listed reference site to that point by straight-line distance. Check the operator’s timestamp. Camera views are separate from the archive.</p>
     <p>Adapted from the Province of British Columbia’s <a href="https://catalogue.data.gov.bc.ca/dataset/cdf6ab31-fa03-479a-b6e0-f9a0c71edf91">Historical DriveBC Events</a>. Contains information licensed under the <a href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc">Open Government Licence – British Columbia</a>. All filters operate on saved files.</p>
   </details>
