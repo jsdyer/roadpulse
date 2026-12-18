@@ -1,8 +1,8 @@
 """Reduce annual DriveBC CSV editions to dated update receipts for all roads and two camera corridors."""
 import argparse
-import gzip
-from archive_index import summarize
+import calendar
 import csv
+import gzip
 from datetime import date
 import json
 import math
@@ -11,6 +11,8 @@ import re
 import shutil
 import tempfile
 from urllib.request import urlopen
+
+from archive_index import summarize
 
 SOURCE = 'https://catalogue.data.gov.bc.ca/api/3/action/package_show?id=cdf6ab31-fa03-479a-b6e0-f9a0c71edf91'
 TARGET = Path(__file__).resolve().parents[1] / 'web/data/highways'
@@ -120,7 +122,8 @@ def reduce_csv(file, year):
 
 
 def write_year(root, year, result):
-    if len(result['coverage']) < (231 if str(year)=='2006' else 365):
+    expected_days = 231 if str(year)=='2006' else 365 + calendar.isleap(int(year))
+    if len(result['coverage']) != expected_days:
         raise ValueError(f'Incomplete date coverage for {year}')
     # A visitor opening a camera corridor never has to parse the full province.
     routes = result.pop('routes')
@@ -132,38 +135,63 @@ def write_year(root, year, result):
 def save(path, data):
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
 
-def build(cache):
+def fetch_annual(resource, fn):
+    expected = int(resource.get('size') or 0)
+    if not fn.exists():
+        temporary = fn.with_suffix('.tmp')
+        with urlopen(resource['url'], timeout=240) as src, temporary.open('wb') as f:
+            size = int(src.headers.get('Content-Length') or 0)
+            if src.status != 200 or not (expected or size):
+                raise ValueError(f'Unverified download for {fn.name}')
+            shutil.copyfileobj(src, f)
+        if temporary.stat().st_size != (expected or size):
+            raise ValueError(f'Incomplete file for {fn.name}')
+        temporary.replace(fn)
+    if expected and fn.stat().st_size != expected:
+        raise ValueError(f'Incomplete file for {fn.name}')
+
+
+def build(cache, selected=None):
     catalog=cache/'cat.json'
     if not catalog.exists():
         with urlopen(SOURCE,timeout=60) as source: catalog.write_bytes(source.read())
     data=json.loads(catalog.read_text())['result']
     info={'edition':data['metadata_modified'][:10], 'segments':SEGMENTS, 'sources':{}}
+    if selected:
+        current=json.loads((TARGET/'index.json').read_text())
+        if current['edition'] != info['edition'] or current['segments'] != SEGMENTS:
+            raise ValueError('Archive changed. Rebuild all years together.')
     with tempfile.TemporaryDirectory() as temp:
         root=Path(temp)
         for r in data['resources']:
             if r['format'].lower()!='csv': continue
             year=re.search(r'20\d\d',r['name'])[0]
             if not r['url'].startswith('https://catalogue.data.gov.bc.ca/'): raise ValueError('Review archive URL')
+            if year in info['sources']:
+                raise ValueError(f'Duplicate CSV for {year}')
+            info['sources'][year]=r['url']
+            if selected and year not in selected:
+                continue
             fn=cache/(year+'.csv')
-            if not fn.exists():
-                with urlopen(r['url'],timeout=180) as src, fn.with_suffix('.tmp').open('wb') as f:
-                    shutil.copyfileobj(src,f)
-                fn.with_suffix('.tmp').replace(fn)
-            if r.get('size') and int(r['size'])!=fn.stat().st_size: raise ValueError(f'Incomplete file for {year}')
+            fetch_annual(r,fn)
             with fn.open(encoding='utf-8-sig',errors='replace',newline='') as f:
                 result=reduce_csv(f,year)
             print(year,len(result['coverage']),[len(v) for v in result['roads'].values()],flush=True)
             write_year(root,year,result)
-            info['sources'][year]=r['url']
         if not set(map(str,range(2006,2026)))<=info['sources'].keys(): raise ValueError('Incomplete catalogue')
-        save(root/'index.json',info)
+        if selected:
+            if not set(selected) <= info['sources'].keys() or info['sources'] != current['sources']:
+                raise ValueError('Check requested years and catalogue URLs before publishing.')
+        else:
+            save(root/'index.json',info)
         shutil.copytree(root,TARGET,dirs_exist_ok=True)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--cache',type=Path)
+    parser.add_argument('--year',action='append',help='Expand an existing year in the same edition, repeat as needed.')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         cache=args.cache or Path(tmp)
         cache.mkdir(exist_ok=True)
-        build(cache)
+        build(cache,args.year)

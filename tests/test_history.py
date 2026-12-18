@@ -5,10 +5,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from highway_history import reduce_csv, write_year
+from highway_history import reduce_csv, write_year, fetch_annual
 from archive_index import summarize
 
 
@@ -52,6 +53,17 @@ class TestHistory(unittest.TestCase):
     def test_missing_corridor_rejected(self):
         with self.assertRaises(ValueError):
             reduce(ROWS[:3])
+
+    def test_short_download_does_not_enter_cache(self):
+        resource = {'url':'https://catalogue.data.gov.bc.ca/sample','size':100}
+        sample = io.BytesIO(b'wrong')
+        sample.headers = {'Content-Length': '5'}
+        sample.status = 200
+        with tempfile.TemporaryDirectory() as folder, patch('highway_history.urlopen', return_value=sample):
+            fn = Path(folder)/'2020.csv'
+            with self.assertRaisesRegex(ValueError,'Incomplete file'):
+                fetch_annual(resource,fn)
+            self.assertFalse(fn.exists())
 
     def test_published_summaries_match_compressed_calendar_rows(self):
         data = ROOT / 'web/data/highways'
