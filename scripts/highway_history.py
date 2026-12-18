@@ -1,5 +1,7 @@
-"""Reduce annual DriveBC CSV editions to dated update receipts for two corridors."""
+"""Reduce annual DriveBC CSV editions to dated update receipts for all roads and two camera corridors."""
 import argparse
+import gzip
+from archive_index import summarize
 import csv
 from datetime import date
 import json
@@ -32,44 +34,100 @@ TYPES = {'Incident':'incident','INCIDENT':'incident','Current Planned':'work','F
 CLOSED = re.compile(r'\b(?:road closed|highway closed|closed in both directions|all lanes (?:are )?closed)\b',re.I)
 ROAD = re.compile(r'^Highway\s+([15])\b',re.I)
 
+# Keep suffixes (5A vs 5). Older routes often carry a direction after the name.
+DIRECTION = re.compile(r'\s+(?:both directions|(?:north|south|east|west)bound)$', re.I)
+ESTIMATE = re.compile(r'\bestimated (?:time of (?:re-?)?opening|(?:re-?)?opening time)\b([^.!?\n]{1,85})[.!?\n]', re.I)
+
+
 def reduce_csv(file, year):
+    """Keep one receipt per road, ID and date, independent of CSV ordering."""
+    year = str(year)
     reader = csv.reader(file)
     cols = next(reader)
     old = 'localupdatetime' in cols
     keys = (['route','head_latitude','head_longitude','id','localupdatetime','type','cause','trafficpattern','advisorymessage']
             if old else ['ROAD_NAME','HEAD_LATITUDE','HEAD_LONGITUDE','ID','UPDATED','EVENT_TYPE','HEADLINE','ROAD_STATE','DESCRIPTION'])
     road,lat,lon,ident,stamp,kind,title,state,desc = (cols.index(k) for k in keys)
-    out = {k:{} for k in SEGMENTS}
-    dated = set()
+    area = 'district' if old else 'AREA_NAME'
+    district = cols.index(area) if area in cols else None
+    groups = {}
+    dates = set()
+    stats = dict(rows=0, wrongWidth=0, outsideYear=0, missingID=0, missingRoad=0, missingCoordinates=0)
     for row in reader:
-        if len(row) != len(cols): continue
+        stats['rows'] += 1
+        if len(row) != len(cols):
+            stats['wrongWidth'] += 1
+            continue
         ts = row[stamp].strip()
-        if old: ts = ts[6:10]+'-'+ts[:2]+'-'+ts[3:5]+ts[10:]
-        if not ts.startswith(str(year)+'-'): continue
-        day=ts[:10]
-        dated.add(day)
-        match=ROAD.match(row[road].strip())
-        if not match or not row[ident].strip(): continue
-        number=match[1]
-        try: y,x=float(row[lat]),float(row[lon])
-        except ValueError: continue
-        info=SEGMENTS[number]
-        s,n,w,e=info['bounds']
-        if not (s<=y<=n and w<=x<=e): continue
+        if old:
+            ts = ts[6:10]+'-'+ts[:2]+'-'+ts[3:5]+ts[10:]
+        if not ts.startswith(year+'-'):
+            stats['outsideYear'] += 1
+            continue
+        day = ts[:10]
         date.fromisoformat(day)
-        site=min(range(len(info['sites'])),key=lambda i: (info['sites'][i][1]-y)**2+((info['sites'][i][2]-x)*math.cos(math.radians(y)))**2)
-        key=(day,row[ident].removeprefix('drivebc.ca/'))
-        closed=row[state].upper()=='CLOSED' or bool(CLOSED.search(row[desc]))
-        old_record=out[number].get(key)
-        if old_record:
-            if ts<old_record[0]:
-                old_record[3] |= closed
-                continue
-            closed |= old_record[3]
-        out[number][key]=[ts,TYPES.get(row[kind],'other'),row[title][:120],closed,site]
-    if not dated or not all(out.values()): raise ValueError(f'No corridor data for {year}')
-    return {'coverage':sorted(d[5:] for d in dated),
-            'roads':{k:[[d[5:],i,*v[1:]] for (d,i),v in sorted(rows.items())] for k,rows in out.items()}}
+        dates.add(day[5:])
+        key = row[ident].strip().removeprefix('drivebc.ca/')
+        if not key:
+            stats['missingID'] += 1
+            continue
+        name = DIRECTION.sub('', row[road].strip()).strip()
+        if not name:
+            stats['missingRoad'] += 1
+        locations = [('route:' + (name or '(unreported road)'), None)]
+        match = ROAD.match(name)
+        if match:
+            number = match[1]
+            info = SEGMENTS[number]
+            s,n,w,e = info['bounds']
+            try:
+                y,x = float(row[lat]), float(row[lon])
+            except ValueError:
+                stats['missingCoordinates'] += 1
+            else:
+                if s <= y <= n and w <= x <= e:
+                    site = min(range(len(info['sites'])), key=lambda i: (info['sites'][i][1]-y)**2+((info['sites'][i][2]-x)*math.cos(math.radians(y)))**2)
+                    locations.append((number, site))
+        closed = row[state].upper() == 'CLOSED' or bool(CLOSED.search(row[desc]))
+        estimate = ESTIMATE.search(row[desc])
+        area_name = row[district].strip() if district is not None else ''
+        for route, site in locations:
+            group = groups.setdefault(route, {})
+            event = (day[5:], key)
+            record = (ts, TYPES.get(row[kind], 'other'), row[title][:120], site, area_name)
+            if event not in group:
+                group[event] = [record, closed, 1, ts, set()]
+            else:
+                current = group[event]
+                current[0] = max(current[0], record)
+                current[1] |= closed
+                current[2] += 1
+                current[3] = min(current[3], ts)
+            if estimate:
+                group[event][4].add((ts[11:19], estimate[1].strip()))
+    if not dates or not all(groups.get(k) for k in SEGMENTS):
+        raise ValueError(f'No corridor data for {year}')
+    routes, roads = {}, {}
+    for name, group in sorted(groups.items()):
+        rows = []
+        for (day,key), ((ts,kind,title,site,area),closed,count,first,estimates) in sorted(group.items()):
+            receipt = [day,key,kind,title,closed,site,count,first[11:19],ts[11:19],area]
+            if estimates:
+                receipt.append(sorted(estimates))
+            rows.append(receipt)
+        (roads if name in SEGMENTS else routes)[name] = rows
+    return {'coverage': sorted(dates), 'roads': roads, 'routes': routes, 'audit': stats}
+
+
+def write_year(root, year, result):
+    if len(result['coverage']) < (231 if str(year)=='2006' else 365):
+        raise ValueError(f'Incomplete date coverage for {year}')
+    # A visitor opening a camera corridor never has to parse the full province.
+    routes = result.pop('routes')
+    result['routeCounts'] = {k: summarize(v) for k,v in routes.items()}
+    data = json.dumps(routes,ensure_ascii=False,separators=(',',':')).encode()
+    (root/(year+'.bin')).write_bytes(gzip.compress(data,compresslevel=5,mtime=0))
+    save(root/(year+'.json'),result)
 
 def save(path, data):
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
@@ -95,7 +153,7 @@ def build(cache):
             with fn.open(encoding='utf-8-sig',errors='replace',newline='') as f:
                 result=reduce_csv(f,year)
             print(year,len(result['coverage']),[len(v) for v in result['roads'].values()],flush=True)
-            save(root/(year+'.json'),result)
+            write_year(root,year,result)
             info['sources'][year]=r['url']
         if not set(map(str,range(2006,2026)))<=info['sources'].keys(): raise ValueError('Incomplete catalogue')
         save(root/'index.json',info)

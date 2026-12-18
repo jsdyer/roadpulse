@@ -75,6 +75,8 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         from pages import publish
         publish(stage,page)
+        from archive_index import build_index
+        build_index(stage / 'data/highways')
         # Include credit in the public download without mutating the source archive.
         archive = stage / "data/wa/archive.json"
         if archive.is_file():

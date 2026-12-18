@@ -41,3 +41,27 @@
 #hh-records p{margin:.15rem 0}
 #highway-history summary{font-weight:bold;cursor:pointer;margin-bottom:1rem}
 @media(max-width:850px){#hh-months{grid-template-columns:repeat(6,minmax(0,1fr))}.hh-split{grid-template-columns:1fr}#highway-history .wa-controls{display:grid;grid-template-columns:minmax(0,1fr)}#hh-days span{font-size:.75rem}}
+.hh-series{display:grid;grid-template-columns:3fr 2fr;gap:1.2rem}
+.hh-series h3{font-size:.92rem;margin-bottom:.4rem}
+.hh-series>div{min-width:0}
+.hh-series>div>div{display:grid;gap:4px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.hh-series>div:last-child>div{grid-template-columns:repeat(8,minmax(0,1fr))}
+#hh-years button{font-size:.8rem;font-weight:400;gap:.3rem}
+#hh-years strong{font-size:1rem}
+#hh-years i{height:4rem;display:flex;align-items:end;width:65%;background:#899f8c22}
+#hh-years b{width:100%;background:currentColor;display:block}
+#hh-calendar{margin-top:1.6rem}
+#hh-found{font-size:.9rem;margin:.5rem 0}
+#hh-results,#hh-records{overflow-wrap:anywhere}
+#hh-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.4rem;margin-bottom:1.5rem}
+#hh-results a{padding:.65rem;background:var(--soft)}
+#hh-records summary{font-size:.92rem;margin:.6rem 0}
+#hh-records ol{font-size:.94rem;padding-left:1.35rem;margin:.5rem 0}
+#hh-records li{margin:.45rem 0}
+#hh-records [aria-current]{font-weight:bold}
+#hh-records [aria-current] a{color:var(--orange)}
+@media(max-width:1000px){.hh-series{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hh-series>div>div,.hh-series>div:last-child>div{grid-template-columns:repeat(4,minmax(0,1fr))}#hh-years i{height:.3rem;width:95%}#hh-years b{height:100%!important;width:var(--share)}#hh-years button{padding:.35rem .1rem;gap:.2rem}}
+.hh-compare.hh-whole{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.hh-compare.hh-whole strong{font-size:1.15rem}.hh-compare.hh-whole button{font-size:.78rem}}
+@media(max-width:400px){.topbar{height:auto;padding-block:.85rem;flex-wrap:wrap;gap:.75rem}}
