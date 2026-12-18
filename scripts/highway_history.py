@@ -63,6 +63,9 @@ def reduce_csv(file, year):
         ts = row[stamp].strip()
         if old:
             ts = ts[6:10]+'-'+ts[:2]+'-'+ts[3:5]+ts[10:]
+        # Some legacy years mix H:MM, HH:MM and HH:MM:SS.
+        if ts[12:13] == ':':
+            ts = ts[:11]+'0'+ts[11:]
         if not ts.startswith(year+'-'):
             stats['outsideYear'] += 1
             continue

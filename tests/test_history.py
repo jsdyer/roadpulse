@@ -34,6 +34,11 @@ class TestHistory(unittest.TestCase):
         self.assertEqual(set(result['routes']), {'route:Highway 1','route:Highway 5','route:Highway 5A'})
         self.assertEqual(result, reduce(reversed(ROWS)))
 
+    def test_mixed_legacy_clock_width_keeps_last_revision(self):
+        result = reduce([ROWS[0].replace('09:00:00','9:58'), *ROWS[1:]])
+        self.assertEqual(result['roads']['5'][0][3], 'Cleared')
+        self.assertEqual(result['roads']['5'][0][7:9], ['09:58','10:00:00'])
+
     def test_unknowns_and_ties(self):
         rows = ROWS + [
             ROWS[1].replace('Cleared','Earlier'),
