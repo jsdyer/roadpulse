@@ -1,5 +1,5 @@
 import {estimateHistory} from './estimates.mjs';
-import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv} from './highway-model.mjs';
+import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv,seasonalRows,seasonalCsv} from './highway-model.mjs';
 const el=id=>document.getElementById('hh-'+id);
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -83,6 +83,66 @@ function renderYears(index,road,kind,year){
     el('years').append(group);
   }
 }
+
+let seasonalTurn=0;
+async function showSeason(){
+  const request=++seasonalTurn;
+  if(!el('season').open||!meta)return;
+  const road=el('road').value,kind=el('kind').value,month=el('season-month').value;
+  const list=el('season-list'),label=el('season-label'),csv=el('month-export');
+  if(csv.href.startsWith('blob:'))URL.revokeObjectURL(csv.href);
+  csv.removeAttribute('href');
+  list.replaceChildren();
+  label.textContent='Opening monthly summaries…';
+  try{
+    const data=await read('months');
+    if(request!==seasonalTurn)return;
+    const rows=seasonalRows(data,meta,road,kind,month);
+    const caption=names[Number(month)-1]+' · '+el('road').selectedOptions[0].text+' · '+el('kind').selectedOptions[0].text;
+    label.textContent=caption+' · '+rows.filter(r=>r.days!==null).length+' of '+rows.length+' years with a road report that month.';
+    for(const r of [...rows].reverse()){
+      const article=make('div',''),title=make('strong',r.year);
+      const count=make('span',r.days===null?r.status:r.days+' matching dates · '+r.ids+' distinct IDs');
+      const gauge=make('span',''),fill=make('span','');
+      gauge.className='hh-month-bar';
+      if(r.days===null)gauge.classList.add('hh-absent');
+      else fill.style.width=(100*r.days/31)+'%';
+      gauge.append(fill);
+      const detail=make('div','');
+      detail.append(count,gauge,make('small',(r.roadDays===null?'':r.roadDays+' dates on road · ')+r.coverage+' province-wide'));
+      const links=make('div','');
+      if(r.view){
+        const jump=make('a',r.year+'-'+r.first);
+        jump.href=new URL(r.view).search+'#hh-calendar';
+        links.append(jump,' · ');
+      }
+      const src=make('a','CSV ↗');
+      src.href=r.url;
+      src.setAttribute('aria-label','DriveBC '+r.year+' official CSV');
+      links.append(src);
+      article.append(title,detail,links);
+      list.append(article);
+    }
+    csv.download='drivebc-'+month+'-'+kind+'.csv';
+    csv.href=URL.createObjectURL(new Blob([seasonalCsv(rows,road,kind,meta)],{type:'text/csv;charset=utf-8'}));
+  }catch{
+    if(request===seasonalTurn){
+      cache.delete('months');
+      label.textContent='Could not read the monthly comparison. Close and reopen it to retry. The annual files remain available.';
+    }
+  }
+}
+el('season-month').replaceChildren(...names.map((s,i)=>new Option(s,String(i+1).padStart(2,'0'))));
+const incoming=new URLSearchParams(location.search).get('season');
+el('season-month').value=/^(0[1-9]|1[0-2])$/.test(incoming)?incoming:'11';
+el('season-month').onchange=()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('season',el('season-month').value);
+  url.hash='hh-season';
+  history.replaceState(null,'',url);
+  showSeason();
+};
+el('season').ontoggle=showSeason;
 
 function reportLink(year,road,day,id){
   return '?'+new URLSearchParams({view:'history',year,road,kind:'all',day,report:id})+'#hh-day-title';
@@ -290,6 +350,11 @@ export async function show(){
     if(audit)el('source').append(' File contains '+audit.rows.toLocaleString('en-CA')+' rows. Excluded '+audit.outsideYear.toLocaleString('en-CA')+' outside the file year, '+audit.missingID+' without IDs and '+audit.wrongWidth+' with unexpected columns.');
     el('data').hidden=false;
     if(location.hash==='#hh-estimates')el('estimates').scrollIntoView();
+    if(location.hash==='#hh-season'){
+      el('season').open=true;
+      el('season').scrollIntoView();
+    }
+    showSeason();
     if(report&&!el('data').closest('[hidden]')&&['#hh-day-title','#hh-calendar'].includes(location.hash)&&selected.some(r=>r[1]===report))el('day-title').scrollIntoView();
     if(focus)document.querySelector('#'+focus+' [aria-pressed=true]')?.focus({preventScroll:true});
   }catch{

@@ -28,6 +28,33 @@ def reduce(rows):
 
 
 class TestHistory(unittest.TestCase):
+    def test_same_month_receipts_and_annual_reconciliation(self):
+        from monthly_history import split_months
+        rows = [['01-02','1','incident','Ice',True],['01-02','2','incident','Other',True],
+                ['01-04','2','work','Work',False],['02-15','1','incident','Ice',True]]
+        coverage = {r[0] for r in rows}
+        out = split_months(rows, coverage)
+        self.assertEqual(out, split_months(reversed(rows),coverage))
+        self.assertEqual(out['01']['all'],[2,2,'01-02'])
+        self.assertEqual(out['01']['closed'],[1,2,'01-02'])
+        self.assertEqual(out['02']['closed'],[1,1,'02-15'])
+        with self.assertRaises(ValueError):
+            split_months(rows, {'01-02'})
+        folder = ROOT / 'web/data/highways'
+        monthly = json.loads((folder/'months.json').read_text())
+        index = json.loads((folder/'index.json').read_text())
+        self.assertEqual(monthly['edition'],index['edition'])
+        self.assertEqual(monthly['years'].keys(),index['sources'].keys())
+        for year, item in monthly['years'].items():
+            self.assertIn(item['id'],index['sources'][year])
+            annual=json.loads((folder/(year+'.json')).read_text())
+            self.assertEqual(sum(item['coverage'].values()),len(annual['coverage']))
+            for name, road in item['roads'].items():
+                totals=annual['routeCounts'][name] if name.startswith('route:') else summarize(annual['roads'][name])
+                for kind, (days,ids) in totals.items():
+                    self.assertEqual(days, sum(m.get(kind,[0])[0] for m in road.values()))
+                    self.assertLessEqual(ids,sum(m.get(kind,[0,0])[1] for m in road.values()))
+
     def test_revisions(self):
         result = reduce(ROWS)
         self.assertEqual(result['roads']['5'], [

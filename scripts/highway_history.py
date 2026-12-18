@@ -208,6 +208,13 @@ def build(cache, selected=None):
                 raise ValueError('Check requested years and catalogue URLs before publishing.')
         else:
             save(root/'index.json',info)
+        from monthly_history import compile_data
+        if selected:
+            # Recompute the complete comparison before replacing any files.
+            for path in TARGET.iterdir():
+                if path.is_file() and path.name != 'months.json' and not (root/path.name).exists():
+                    shutil.copyfile(path,root/path.name)
+        compile_data(root,data)
         shutil.copytree(root,TARGET,dirs_exist_ok=True)
 
 if __name__=='__main__':

@@ -51,12 +51,15 @@ export function annualCsv(years,road,kind,meta){
     const place=road.startsWith('route:')?road.slice(6):meta.segments[road].label;
     return [year,place,kind,status,coverage,days,ids,meta.edition,'https://coolcode.ca/roadpulse/?'+query,meta.sources[year]];
   });
+  return csvRows([header,...rows]);
+}
+function csvRows(table){
   function cell(value){
     const s=String(value??'');
     const safe=/^\s*[=+@-]/.test(s)||/^[\r\n\t]/.test(s)?"'"+s:s;
     return '"'+safe.replaceAll('"','""')+'"';
   }
-  return [header,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+  return table.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 
 export function findReports(rows,query,sites=[]){
@@ -69,4 +72,29 @@ export function findReports(rows,query,sites=[]){
        && !matches.has(id)) matches.set(id,row);
   }
   return Array.from(matches.values());
+}
+
+// Restrict comparisons to the same month. An absent road is not a measured zero.
+export function seasonalRows(data,meta,road,kind,month) {
+  if(data.edition!==meta.edition || !/^(0[1-9]|1[0-2])$/.test(month) ||
+      Object.keys(data.years).length!==Object.keys(meta.sources).length) throw Error('Archive edition mismatch');
+  return Object.keys(meta.sources).sort().map(year=>{
+    const source=data.years[year],url=meta.sources[year];
+    if(!source?.id || !url.includes('/'+source.id+'/'))throw Error('Resource mismatch');
+    const coverage=source.coverage[month]||0;
+    const roadDates=source.roads[road]?.[month];
+    const [days,ids,first]=roadDates ? roadDates[kind]||[0,0,null] : [null,null,null];
+    const status=!coverage?'No provincial records':!roadDates?'No reports for this road':'Recorded';
+    const view=first?'https://coolcode.ca/roadpulse/?'+new URLSearchParams({view:'history',year,road,kind,day:first})+'#hh-calendar':'';
+    return {year,month,coverage,status,days,ids,view,url,first,resource:source.id,
+      roadDays:roadDates?.all[0]??null,created:source.created,modified:source.modified};
+  });
+}
+export function seasonalCsv(rows,road,kind,meta){
+  const place=road.startsWith('route:')?road.slice(6):meta.segments[road].label;
+  const fields=['year','month','area','filter','coverage','provincial_dates','road_dates','matching_dates',
+    'distinct_ids','view_first_match','source_csv','resource_id','resource_created','resource_modified','catalogue_edition'];
+  const table=rows.map(r=>[r.year,r.month,place,kind,r.status,r.coverage,r.roadDays,r.days,r.ids,r.view,r.url,
+    r.resource,r.created,r.modified,meta.edition]);
+  return csvRows([fields,...table]);
 }

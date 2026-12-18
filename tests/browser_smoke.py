@@ -160,6 +160,18 @@ def main():
     assert (record['matching_dates'],record['distinct_ids'])==(dates,ids)
     assert record['area']=='Highway 3' and record['filter']=='closed'
     assert record['source_csv'].startswith('https://catalogue.data.gov.bc.ca/')
+   page.locator('#hh-season summary').click()
+   expect(page.locator('#hh-season-list>div')).to_have_count(20)
+   expect(page.locator('#hh-season-list>div').first).to_contain_text('4 matching dates')
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+   with page.expect_download() as saved:
+    page.locator('#hh-month-export').click()
+   with saved.value.path().open(encoding='utf-8',newline='') as f:
+    nov={item['year']:item for item in csv.DictReader(f)}
+   assert len(nov)==20 and nov['2021']['matching_dates']=='13' and nov['2017']['distinct_ids']=='10'
+   page.select_option('#hh-season-month','01')
+   expect(page.locator('#hh-season-list>div').last).to_contain_text('1 province-wide')
+   page.locator('#hh-season summary').click()
    page.locator('#hh-year').select_option('2017')
    expect(page.locator('#hh-total')).to_contain_text('77 matching dates')
    expect(page.locator('#hh-total')).to_contain_text('98 distinct report IDs')

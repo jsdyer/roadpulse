@@ -3,6 +3,8 @@
 Compare dated road reports in Alberta, British Columbia, Manitoba, New Brunswick and Ontario. Explore Washington roadwork, travel estimates and crossings into BC. Public app: **https://coolcode.ca/roadpulse/**. Source: https://github.com/jsdyer/roadpulse.
 
 <!-- coolcode:guide -->
+Compare November closure mentions for Highway 3 across the province. Open a date to check its reports and compare the same month in 2021 and 2025.
+
 In BC highway history choose Highway 1 under Province-wide road labels, then 2025. Open “Which opening estimates kept moving?” and choose DBC-73417. Read the four updates in order. The 1 pm PST estimate appeared twice before moving to 2 pm and then 6 pm. Click any timestamp for that date’s report. The actual reopening remains unknown.
 
 Open BC highway history and select Highway 3 across BC. Choose Closure mentions, then download the 2006–25 annual counts. In 2017, 98 different report IDs mentioned closures on 77 dates. A closure mention alone cannot tell you how long traffic stopped. Search by ID to follow a report. Camera links for the Coquihalla and Fraser Canyon open a separate current view in Highway Frame.
@@ -131,6 +133,14 @@ This is an interim mitigation, not a scheduling guarantee: GitHub does not docum
 [Explore Highway 1 estimates in 2025](https://coolcode.ca/roadpulse/?view=history&year=2025&road=route%3AHighway+1&estimate=DBC-73417#hh-estimates). The filter uses all categories on the chosen road and in the selected annual edition. The calendar filter stays independent. Two of the 41 IDs with opening extracts have at least two distinct revisions. DBC-73417 on March 1 has four extracts at 11:44:13, 12:21:48, 12:34:42 and 12:46:41. The second repeats the initial estimate. Change the minimum to one revision to inspect DBC-84732 and the gap between December 15 and 18. Choose **Any opening extract** to see cases with no comparable time.
 
 The first usable estimate starts a series. A time previously seen in that series adds nothing. Two revisions require three distinct estimates. Each ID shows its maximum within a single series. The comparison accepts one explicit AM/PM time, optionally preceded by a short month and day. PST, PDT, MST and MDT offsets are accounted for when checking equality. Dated and undated estimates, explicit and omitted years, and clocks with and without zones are kept separate. Undated clocks can be compared only on one update day. Conflicting times at one timestamp, missing or ambiguous clocks, gaps of at least one full calendar date without an extract, and annual edition boundaries end the series. Earlier free text is particularly variable. The 2018 format change limits comparisons. Review the extracts against the linked full CSV. Revisions do not establish an actual opening time.
+
+### Compare the same month across years
+
+[November updates mentioning closures on Highway 3](https://coolcode.ca/roadpulse/?view=history&year=2025&road=route%3AHighway+3&kind=closed&season=11#hh-season) cover 13 dates and 13 IDs in 2021, then four dates and four IDs in 2025. Open the first matching date to read the receipts. Each year also links to its source. The selection counts dates with a matching update, never days closed. The bars share a 31-day scale. A zero requires at least one report for that road in the month. No provincial reports and no reports for this road are separate gaps.
+
+The monthly download includes road and province coverage, distinct dates and IDs, the catalogue resource ID, creation and revision dates when supplied, the first matching calendar link and the source CSV. A resource creation date is a catalogue timestamp. Older observations can predate it. The annual count of distinct IDs can be lower than the sum of monthly counts when the same ID crosses month boundaries. The annual CSVs are the source of record. The extra 2006–12 KMZ resources are alternate formats for those years.
+
+The archive rebuild also writes `months.json`. To rebuild only that summary, run `python3 scripts/monthly_history.py PATH/TO/cat.json` with the same reviewed catalogue response used for the annual files. A different resource list or catalogue edition requires a new build. Tests reconcile monthly dates to the annual figures for every filter and road.
 
 ### Coverage and method
 

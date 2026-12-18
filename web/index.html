@@ -51,6 +51,17 @@
       <span id="hh-export-note"></span>
     </div>
     <p class="hh-key">Select a year to see its calendar. Each bar shows matching dates on a 366-day scale. A dash means no records for that road or no data for that year. The first file covers only part of 2006. The format changed in 2018 and reporting shifted around 2019. Changes in coverage can look like changes in traffic.</p>
+    <details id="hh-season">
+      <summary>Compare the same month across years</summary>
+      <div class="hh-season-actions">
+        <label>Month<select id="hh-season-month"></select></label>
+        <a id="hh-month-export" download>Download monthly comparison (CSV)</a>
+      </div>
+      <p id="hh-season-label" role="status"></p>
+      <p class="hh-key">A date counts once even if several reports were updated. Select a date to read the first match. A zero means there were reports for this road but none matched the filter. An absent road stays blank in the download.</p>
+      <div id="hh-season-list"></div>
+      <p class="hh-key">Reporting changed around 2018–19. A date without a provincial report has unknown coverage. Closure mentions do not establish when a road closed or reopened. CSV links open the original annual files, which can be large.</p>
+    </details>
     <div id="hh-calendar-content">
     <h3 id="hh-calendar">Find a report</h3>
     <label for="hh-find" id="hh-find-label">Search this year by ID, headline, district or camera reference</label>

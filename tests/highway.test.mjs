@@ -104,3 +104,31 @@ test('dated extracts can span consecutive days, unqualified clocks and unrelated
   assert.equal(data.find(r=>r.id==='other').revisions,0);
   assert.equal(estimateHistory([],2025).length,0);
 });
+
+import {seasonalRows,seasonalCsv} from '../web/highway-model.mjs';
+test('same-month counts distinguish missing road coverage, no provincial dates, and zero matches',()=>{
+ const archive=name=>JSON.parse(readFileSync(new URL('../web/data/highways/'+name+'.json',import.meta.url)));
+ const d=archive('months'),meta=archive('index');
+ const n=seasonalRows(d,meta,'route:Highway 3','closed','11');
+ assert.equal(n.length,20);
+ for(const [year,count,ids] of [['2017',9,10],['2021',13,13],['2025',4,4]]){
+   const r=n.find(x=>x.year===year);
+   assert.equal(r.days,count);assert.equal(r.ids,ids);
+   assert.equal(r.coverage,30);
+   assert.ok(r.view.includes('day='+r.first));
+ }
+ const absent=seasonalRows(d,meta,'route:Unknown','closed','01');
+ assert.equal(absent[0].coverage,1);
+ const synthetic=structuredClone(d); delete synthetic.years['2006'].coverage['01'];
+ assert.equal(seasonalRows(synthetic,meta,'route:Unknown','closed','01')[0].status,'No provincial records');
+ assert.equal(absent.at(-1).status,'No reports for this road');
+ assert.ok(absent.every(r=>r.days===null));
+ const noMatches=seasonalRows(d,meta,'route:Highway 3','other','11');
+ assert.ok(noMatches.some(r=>r.days===0 && r.roadDays>0 && !r.view));
+ const csv=seasonalCsv(n,'route:Highway 3','closed',meta);
+ assert.equal(csv.trim().split('\r\n').length,21);
+ assert.ok(csv.includes(n[0].url) && csv.includes(n.at(-1).resource));
+ assert.throws(()=>seasonalRows(d,meta,'5','closed','00'));
+ d.years['2025'].id='wrong-id';
+ assert.throws(()=>seasonalRows(d,meta,'5','closed','11'));
+});
