@@ -7,7 +7,7 @@ test('receipts count calendar days, keeping closure mentions separate',()=>{
   assert.equal(byDay(d.roads[5],'incident').size,100);
   assert.equal(byDay(d.roads[1],'incident').size,55);
   assert.equal(byDay(d.roads[5],'closed').size,32);
-  assert.equal(monthsFor(2024,new Map(),new Set())[1].dates.length,29);
+  assert.equal(monthsFor(2024,new Map(),new Set(),new Set())[1].dates.length,29);
   assert.equal(cameraUrl('5','Mine Creek'),'https://coolcode.ca/highwayframe/#area=bc&q=5+Mine+Creek');
 });
 
@@ -106,6 +106,25 @@ test('dated extracts can span consecutive days, unqualified clocks and unrelated
 });
 
 import {seasonalRows,seasonalCsv} from '../web/highway-model.mjs';
+test('calendar distinguishes road gaps from a filter with no matches, like the same-month download',()=>{
+ const archive=name=>JSON.parse(readFileSync(new URL('../web/data/highways/'+name+'.json',import.meta.url)));
+ const data=archive('months'),meta=archive('index');
+ for(const year of ['2006','2017']){
+   const edition=archive(year),rows=edition.roads['1'];
+   const calendar=monthsFor(year,byDay(rows,'incident'),new Set(edition.coverage),new Set(rows.map(r=>r[0])));
+   for(const month of calendar){
+     const comparison=seasonalRows(data,meta,'1','incident',month.dates[0].slice(0,2)).find(r=>r.year===year);
+     assert.equal(month.gap||'Recorded',comparison.status);
+     assert.equal(month.gap?null:month.matches.length,comparison.days);
+   }
+   if(year==='2017'){
+     assert.equal(calendar[7].gap,'No reports for this road');
+     assert.equal(calendar[2].firstReport,'03-03');
+     assert.equal(calendar[2].matches.length,0);
+   } else assert.equal(calendar[1].observed,1);
+ }
+ assert.equal(monthsFor(2006,new Map(),new Set(),new Set())[1].gap,'No provincial records');
+});
 test('same-month counts distinguish missing road coverage, no provincial dates, and zero matches',()=>{
  const archive=name=>JSON.parse(readFileSync(new URL('../web/data/highways/'+name+'.json',import.meta.url)));
  const d=archive('months'),meta=archive('index');

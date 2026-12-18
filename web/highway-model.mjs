@@ -7,11 +7,16 @@ export function byDay(rows,kind) {
   }
   return days;
 }
-export function monthsFor(year,days,coverage){
+export function coverageGap(provincial,road){
+  return !provincial?'No provincial records':!road?'No reports for this road':'';
+}
+export function monthsFor(year,days,coverage,roadDays){
   return Array.from({length:12},(_,m)=>{
     const dates=Array.from({length:new Date(Date.UTC(year,m+1,0)).getUTCDate()},(_,d)=>
       String(m+1).padStart(2,'0')+'-'+String(d+1).padStart(2,'0'));
-    return {dates,observed:dates.filter(d=>coverage.has(d)).length,matches:dates.filter(d=>days.has(d))};
+    const observed=dates.filter(d=>coverage.has(d)).length;
+    const firstReport=dates.find(d=>roadDays.has(d));
+    return {dates,observed,firstReport,gap:coverageGap(observed,firstReport),matches:dates.filter(d=>days.has(d))};
   });
 }
 export function cameraUrl(road,site){
@@ -84,7 +89,7 @@ export function seasonalRows(data,meta,road,kind,month) {
     const coverage=source.coverage[month]||0;
     const roadDates=source.roads[road]?.[month];
     const [days,ids,first]=roadDates ? roadDates[kind]||[0,0,null] : [null,null,null];
-    const status=!coverage?'No provincial records':!roadDates?'No reports for this road':'Recorded';
+    const status=coverageGap(coverage,roadDates)||'Recorded';
     const view=first?'https://coolcode.ca/roadpulse/?'+new URLSearchParams({view:'history',year,road,kind,day:first})+'#hh-calendar':'';
     return {year,month,coverage,status,days,ids,view,url,first,resource:source.id,
       roadDays:roadDates?.all[0]??null,created:source.created,modified:source.modified};

@@ -1,5 +1,5 @@
 import {estimateHistory} from './estimates.mjs';
-import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv,seasonalRows,seasonalCsv} from './highway-model.mjs';
+import {monthsFor,coverageGap,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv,seasonalRows,seasonalCsv} from './highway-model.mjs';
 const el=id=>document.getElementById('hh-'+id);
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -267,7 +267,8 @@ export async function show(){
     if(turn!==token)return;
     const {days,ids,revisions}=summary(rows,kind),coverage=new Set(edition.coverage);
     const report=params.get('report');
-    const months=monthsFor(year,days,coverage);
+    const roadDays=new Set(rows.map(row=>row[0]));
+    const months=monthsFor(year,days,coverage,roadDays);
     const day=params.get('day');
     const chosen=months.some(m=>m.dates.includes(day))?day:days.keys().next().value||edition.coverage[0];
     const m=Number(chosen.slice(0,2))-1;
@@ -294,28 +295,31 @@ export async function show(){
     renderYears(index,road,kind,year);
     search(rows,site,year,road);
     el('months').replaceChildren();
+    const monthLabel=month=>month.gap||month.matches.length+' matching days';
+    const dayGap=d=>coverageGap(coverage.has(d),roadDays.has(d));
     months.forEach((month,i)=>{
       const b=make('button',names[i].slice(0,3));
       b.setAttribute('aria-pressed',String(i===m));
-      b.setAttribute('aria-label',names[i]+', '+month.matches.length+' matching days, '+month.observed+' dates with provincial data');
-      b.append(make('strong',month.observed?month.matches.length:'–'),make('i',''));
+      b.setAttribute('aria-label',names[i]+', '+monthLabel(month)+', '+month.observed+' dates with provincial data');
+      b.append(make('strong',month.gap?'–':month.matches.length),make('i',''));
       b.lastChild.style.width=(100*month.matches.length/month.dates.length)+'%';
-      b.onclick=()=>go({day:month.matches[0]||month.dates.find(d=>coverage.has(d))||month.dates[0]});
+      b.onclick=()=>go({day:month.matches[0]||month.firstReport||month.dates.find(d=>coverage.has(d))||month.dates[0]});
       el('months').append(b);
     });
-    el('subtitle').textContent=names[m]+' '+year+' · '+months[m].matches.length+' matching days';
+    el('subtitle').textContent=names[m]+' '+year+' · '+monthLabel(months[m]);
     el('days').replaceChildren(...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(t=>make('span',t)));
     months[m].dates.forEach((d,i)=>{
       const count=days.get(d)?.length||0;
       const b=make('button',coverage.has(d)?i+1:'–');
       if(i===0)b.style.gridColumnStart=(new Date(Date.UTC(year,m,1)).getUTCDay()+6)%7+1;
       b.classList.toggle('hit',count>0);b.setAttribute('aria-pressed',String(d===chosen));
-      b.setAttribute('aria-label',year+'-'+d+', '+(coverage.has(d)?count+' matching reports':'no provincial records'));
+      b.setAttribute('aria-label',year+'-'+d+', '+(dayGap(d)||count+' matching reports'));
       b.onclick=()=>go({day:d});el('days').append(b);
     });
-    el('day-title').textContent=year+'-'+chosen+' · '+selected.length+' matching update'+(selected.length===1?'':'s');
+    const gap=dayGap(chosen);
+    el('day-title').textContent=year+'-'+chosen+' · '+(gap||selected.length+' matching update'+(selected.length===1?'':'s'));
     const records=el('records');records.replaceChildren();
-    if(!selected.length)records.append(make('p',coverage.has(chosen)?'No matching updates in this file. Try another filter or day.':'No provincial records on this date in the annual file.'));
+    if(!selected.length)records.append(make('p',gap?'Coverage is unknown for this road on this date. Try another day.':'No matching updates in this file. Try another filter or day.'));
     for(const [,id,type,headline,closed,idx,count,first,last,district,estimates] of selected){
       const item=make('div','');
       item.append(make('strong',headline||labels[type]),make('p',labels[type]+(closed?' · Closure mentioned':'')+' · ID '+id));
@@ -355,7 +359,11 @@ export async function show(){
       el('season').scrollIntoView();
     }
     showSeason();
-    if(report&&!el('data').closest('[hidden]')&&['#hh-day-title','#hh-calendar'].includes(location.hash)&&selected.some(r=>r[1]===report))el('day-title').scrollIntoView();
+    // The calendar was hidden during initial fragment navigation. Ordinary
+    // calendar clicks clear the fragment and keep the date grid in place.
+    const receipt=report?selected.some(r=>r[1]===report):day===chosen;
+    if(receipt&&!el('calendar-content').closest('[hidden]')&&['#hh-day-title','#hh-calendar'].includes(location.hash))
+      el('day-title').scrollIntoView();
     if(focus)document.querySelector('#'+focus+' [aria-pressed=true]')?.focus({preventScroll:true});
   }catch{
     if(turn===token){el('data').hidden=true;el('status').textContent='This archive could not be opened. Choose another year or reload.'}
