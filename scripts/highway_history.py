@@ -3,6 +3,7 @@ import argparse
 import calendar
 import csv
 import gzip
+from http.client import IncompleteRead
 from datetime import date
 import json
 import math
@@ -10,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from archive_index import summarize
@@ -138,18 +140,37 @@ def write_year(root, year, result):
 def save(path, data):
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
 
-def fetch_annual(resource, fn):
+def fetch_annual(resource, fn, catalogue_name=None):
     expected = int(resource.get('size') or 0)
     if not fn.exists():
         temporary = fn.with_suffix('.tmp')
-        with urlopen(resource['url'], timeout=240) as src, temporary.open('wb') as f:
-            size = int(src.headers.get('Content-Length') or 0)
-            if src.status != 200 or not (expected or size):
-                raise ValueError(f'Unverified download for {fn.name}')
-            shutil.copyfileobj(src, f)
-        if temporary.stat().st_size != (expected or size):
-            raise ValueError(f'Incomplete file for {fn.name}')
-        temporary.replace(fn)
+        urls = [resource['url']]
+        # BC also serves a resource under its dataset slug. Only substitute
+        # that path component, leaving the resource ID and filename intact.
+        prefix = 'https://catalogue.data.gov.bc.ca/dataset/'
+        canonical = prefix + SOURCE.rsplit('=', 1)[-1] + '/resource/'
+        if resource['url'].startswith(canonical) and re.fullmatch('[a-z0-9-]+', catalogue_name or ''):
+            urls.append(prefix + catalogue_name + '/resource/' + resource['url'][len(canonical):])
+        for url in urls:
+            try:
+                with urlopen(url, timeout=120) as src, temporary.open('wb') as f:
+                    size = int(src.headers.get('Content-Length') or 0)
+                    if src.status != 200 or not (expected or size):
+                        raise ValueError(f'Unverified download for {fn.name}')
+                    shutil.copyfileobj(src, f)
+                if temporary.stat().st_size != (expected or size):
+                    raise ValueError(f'Incomplete file for {fn.name}')
+                temporary.replace(fn)
+                break
+            except HTTPError as e:
+                e.close()
+                if e.code < 500 or url == urls[-1]:
+                    raise
+            except (TimeoutError, ConnectionError, IncompleteRead, URLError):
+                if url == urls[-1]:
+                    raise
+            finally:
+                temporary.unlink(missing_ok=True)
     if expected and fn.stat().st_size != expected:
         raise ValueError(f'Incomplete file for {fn.name}')
 
@@ -176,7 +197,7 @@ def build(cache, selected=None):
             if selected and year not in selected:
                 continue
             fn=cache/(year+'.csv')
-            fetch_annual(r,fn)
+            fetch_annual(r,fn,data.get('name'))
             with fn.open(encoding='utf-8-sig',errors='replace',newline='') as f:
                 result=reduce_csv(f,year)
             print(year,len(result['coverage']),[len(v) for v in result['roads'].values()],flush=True)

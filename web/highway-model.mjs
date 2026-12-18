@@ -39,8 +39,24 @@ export function matchingYears(index,road,kind){
   return Object.keys(index.years).sort().map(year=>{
     const info=index.years[year];
     const counts=info.counts[road]?.[kind];
-    return {year,coverage:info.coverage,days:counts?.[0]??null,ids:counts?.[1]??null};
+    const status=counts?'recorded':road.startsWith('route:')&&!info.expanded?'corridors only':'no matching road label';
+    return {year,coverage:info.coverage,days:counts?.[0]??null,ids:counts?.[1]??null,status};
   });
+}
+
+export function annualCsv(years,road,kind,meta){
+  const header=['year','area','filter','coverage','provincial_dates','matching_dates','distinct_ids','catalogue_edition','view','source_csv'];
+  const rows=years.map(({year,coverage,days,ids,status})=>{
+    const query=new URLSearchParams({view:'history',year,road,kind});
+    const place=road.startsWith('route:')?road.slice(6):meta.segments[road].label;
+    return [year,place,kind,status,coverage,days,ids,meta.edition,'https://coolcode.ca/roadpulse/?'+query,meta.sources[year]];
+  });
+  function cell(value){
+    const s=String(value??'');
+    const safe=/^\s*[=+@-]/.test(s)||/^[\r\n\t]/.test(s)?"'"+s:s;
+    return '"'+safe.replaceAll('"','""')+'"';
+  }
+  return [header,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 
 export function findReports(rows,query,sites=[]){

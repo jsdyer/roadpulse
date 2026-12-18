@@ -36,7 +36,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "DriveBC captures, 2006–25 corridor history, selected province-wide annual files, four 511 feeds via Esri Canada and WSDOT road data.",
+    "detail": "DriveBC captures, 2006–25 province-wide highway history and camera corridors, four 511 feeds via Esri Canada and WSDOT road data.",
     "cadence": "Every 6 hours",
     "probes": [
       {

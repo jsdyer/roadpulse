@@ -1,4 +1,4 @@
-import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports} from './highway-model.mjs';
+import {monthsFor,cameraUrl,matchingYears,summary,timeline,findReports,annualCsv} from './highway-model.mjs';
 const el=id=>document.getElementById('hh-'+id);
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -50,6 +50,14 @@ function go(changes){
 for(const id of ['year','kind','road'])el(id).onchange=()=>go({[id]:el(id).value,day:null});
 function renderYears(index,road,kind,year){
   const years=matchingYears(index,road,kind);
+  const download=el('export');
+  if(download.href.startsWith('blob:'))URL.revokeObjectURL(download.href);
+  download.href=URL.createObjectURL(new Blob([annualCsv(years,road,kind,meta)],{type:'text/csv;charset=utf-8'}));
+  download.download='drivebc-'+kind+'-'+years[0].year+'-'+years.at(-1).year+'.csv';
+  const measured=years.filter(item=>item.days!==null).length;
+  el('export-note').textContent=measured+' of '+years.length+' years include this '+(road.startsWith('route:')?'road label':'corridor')+
+    '. The file includes matching dates, distinct ID counts and source links.'+
+    (measured<years.length?' Blank counts indicate missing coverage.':'');
   el('years').replaceChildren();
   for(const legacy of [true,false]){
     const group=make('div',''),bars=make('div','');
@@ -64,7 +72,7 @@ function renderYears(index,road,kind,year){
       bar.append(fill);
       button.append(make('strong',days??'–'),bar,entry.year);
       button.setAttribute('aria-pressed',String(entry.year===year));
-      const stats=days===null?'no road records':days+' matching days, '+ids+' distinct IDs';
+      const stats=days===null?entry.status:days+' matching days, '+ids+' distinct IDs';
       button.title=entry.year+', '+stats+', '+coverage+' dates with provincial records';
       button.setAttribute('aria-label',button.title);
       button.onclick=()=>go({year:entry.year,day:null});

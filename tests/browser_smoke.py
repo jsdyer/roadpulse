@@ -2,6 +2,7 @@
 import os
 import functools
 import base64
+import csv
 import http.server
 import json
 from pathlib import Path
@@ -149,6 +150,21 @@ def main():
    page.locator('#hh-kind').select_option('closed')
    expect(page.locator('#hh-total')).to_contain_text('91 matching dates')
    expect(page.locator('#hh-total')).to_contain_text('81 distinct report IDs')
+   with page.expect_download() as saved:
+    page.locator('#hh-export').click()
+   with saved.value.path().open(encoding='utf-8',newline='') as f:
+    annual={item['year']:item for item in csv.DictReader(f)}
+   assert len(annual)==20 and annual['2006']['provincial_dates']=='231'
+   for year,dates,ids in [('2009','31','36'),('2010','36','36'),('2013','45','44'),('2017','77','98'),('2025','91','81')]:
+    record=annual[year]
+    assert (record['matching_dates'],record['distinct_ids'])==(dates,ids)
+    assert record['area']=='Highway 3' and record['filter']=='closed'
+    assert record['source_csv'].startswith('https://catalogue.data.gov.bc.ca/')
+   page.locator('#hh-year').select_option('2017')
+   expect(page.locator('#hh-total')).to_contain_text('77 matching dates')
+   expect(page.locator('#hh-total')).to_contain_text('98 distinct report IDs')
+   page.locator('#hh-year').select_option('2025')
+   expect(page.locator('#hh-total')).to_contain_text('91 matching dates')
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    page.screenshot(path=output/'bc-history-mobile.png',full_page=True)
    page.locator('#hh-compare button').first.click()

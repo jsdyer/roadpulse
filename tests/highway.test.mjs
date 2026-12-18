@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {byDay,monthsFor,cameraUrl} from '../web/highway-model.mjs';
+import {byDay,monthsFor,cameraUrl,matchingYears,annualCsv} from '../web/highway-model.mjs';
 test('receipts count calendar days, keeping closure mentions separate',()=>{
   const d=JSON.parse(readFileSync(new URL('../web/data/highways/2025.json',import.meta.url)));
   assert.equal(byDay(d.roads[5],'incident').size,100);
@@ -37,4 +37,21 @@ test('a missing road differs from a year with no matching dates',async()=>{
   const rows=[['01-01','ABC','work','',false,null,2,'','','East District'],['01-02','ABC','work','',false,null,2,'','','East District']];
   assert.equal(findReports(rows,'east').length,1);
   assert.equal(findReports(rows,'abc').length,1);
+});
+
+test('the annual download preserves blanks, zeroes, units, source and links to the same query',()=>{
+  const road='route: =x, "A"';
+  const results=matchingYears({years:{
+    2012:{coverage:366,counts:{[road]:{incident:[0,0]}},expanded:true},
+    2011:{coverage:365,counts:{},expanded:true},
+    2010:{coverage:365,counts:{},expanded:false},
+  }},road,'incident');
+  const lines=annualCsv(results,road,'incident',{edition:'2026-05-21',sources:{2012:'https://example.org/2012.csv'}}).trimEnd().split('\r\n');
+  assert.equal(lines.length,4);
+  assert.ok(lines[1].includes('"corridors only","365","",""'));
+  assert.ok(lines[2].includes('"no matching road label","365","",""'));
+  assert.ok(lines[3].includes('"recorded","366","0","0","2026-05-21"'));
+  assert.ok(lines[3].includes(`"' =x, ""A"""`));
+  assert.ok(lines[3].includes('https://coolcode.ca/roadpulse/?view=history&year=2012&road=route%3A+%3Dx%2C+%22A%22&kind=incident'));
+  assert.ok(lines[3].endsWith('"https://example.org/2012.csv"'));
 });

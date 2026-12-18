@@ -51,6 +51,9 @@
 #hh-years i{height:4rem;display:flex;align-items:end;width:65%;background:#899f8c22}
 #hh-years b{width:100%;background:currentColor;display:block}
 #hh-calendar{margin-top:1.6rem}
+.hh-export{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin-top:1rem;font-size:.9rem}
+.hh-export a{font-weight:bold;padding:.55rem .8rem;border:1px solid var(--line);background:var(--white);border-radius:.5rem}
+.hh-export span{flex:1 1 16rem;color:var(--muted)}
 #hh-found{font-size:.9rem;margin:.5rem 0}
 #hh-results,#hh-records{overflow-wrap:anywhere}
 #hh-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.4rem;margin-bottom:1.5rem}

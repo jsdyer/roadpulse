@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from highway_history import reduce_csv, write_year, fetch_annual
+from highway_history import reduce_csv, write_year, fetch_annual, SOURCE
+from urllib.error import HTTPError
 from archive_index import summarize
 
 
@@ -69,9 +70,32 @@ class TestHistory(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Incomplete file'):
                 fetch_annual(resource,fn)
             self.assertFalse(fn.exists())
+            self.assertFalse(fn.with_suffix('.tmp').exists())
+
+    def test_retry_same_bc_resource_with_dataset_slug_after_server_error(self):
+        path = 'https://catalogue.data.gov.bc.ca/dataset/'
+        tail = '/resource/annual-file/download/2010.csv'
+        url = path + SOURCE.split('=')[-1] + tail
+        payload = io.BytesIO(b'archive')
+        payload.status = 200
+        payload.headers = {'Content-Length': '7'}
+        with tempfile.TemporaryDirectory() as folder, patch('highway_history.urlopen',
+                side_effect=[HTTPError(url,500,'Server error',{},None),payload]) as download:
+            fn = Path(folder)/'2010.csv'
+            fetch_annual({'url':url},fn,'historical-drivebc-events')
+            self.assertEqual(fn.read_bytes(),b'archive')
+            self.assertEqual([c.args[0] for c in download.call_args_list],
+                             [url,path+'historical-drivebc-events'+tail])
+        with tempfile.TemporaryDirectory() as folder, patch('highway_history.urlopen',
+                side_effect=HTTPError(url,403,'Forbidden',{},None)) as download:
+            with self.assertRaises(HTTPError):
+                fetch_annual({'url':url},Path(folder)/'2010.csv','historical-drivebc-events')
+            self.assertEqual(download.call_count,1)
 
     def test_published_summaries_match_compressed_calendar_rows(self):
         data = ROOT / 'web/data/highways'
+        catalogue = json.loads((data / 'index.json').read_text())
+        self.assertEqual(set(catalogue['sources']), {p.stem for p in data.glob('20??.bin')})
         for path in sorted(data.glob('20??.bin')):
             with self.subTest(year=path.stem):
                 year = json.loads(path.with_suffix('.json').read_text())
