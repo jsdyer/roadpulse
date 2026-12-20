@@ -1,0 +1,145 @@
+/* Roadside wayfinding and a regional travel-poster masthead. */
+:root {
+  --paper:#f8f6ed; --ink:#123b3b; --green:#105e52; --orange:#9b401c;
+  --white:#fffef9; --soft:#e8eee5; --line:#bccdc4; --muted:#455e5c; --lime:#ffcf68;
+}
+.topbar {height:58px}
+.brand {font-size:1.2rem}
+.topbar nav {font-weight:600}
+.area-switch {margin:.8rem 0;gap:.5rem}
+.area-switch button {font-size:.96rem;min-height:40px;padding:.5rem 1.1rem}
+.area-switch button[aria-pressed=true] {box-shadow:inset 0 -4px #ffa13f}
+.hero {
+  display:flex;align-items:center;min-height:clamp(13rem,19vw,17rem);
+  padding:1rem 3%;background:#fff1ca url('./pass.svg') right bottom / auto 100% no-repeat;
+  border-radius:8px 8px 0 0;
+}
+.sign {position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.65rem 1rem}
+.hero .route-number {
+  position:static;grid-column:1;color:#fff7df;border:3px solid #fff7df;background:#105950;
+  font:bold clamp(1.1rem,2vw,1.65rem)/1 Arial,sans-serif;box-shadow:0 0 0 2px #105950;
+  padding:.38em .45em;border-radius:.22em .22em .7em .7em;
+}
+.sign .eyebrow {font:bold clamp(.84rem,1.45vw,1.25rem)/1.17 Arial,sans-serif;letter-spacing:.03em;margin:0;max-width:23ch;text-wrap:balance}
+.hero h1 {
+  grid-column:1/-1;font-family:Arial,Helvetica,sans-serif;font-weight:950;letter-spacing:-.075em;
+  font-size:clamp(3.5rem,6.5vw,6.25rem);line-height:1.02;margin:0 0 0 -.045em;
+}
+.hero em {color:#ac421b;font-weight:800}
+#report-search {background:var(--ink);color:white;padding:1.1rem 1.6rem;border-radius:0 0 7px 7px}
+#report-search label {display:flex;align-items:baseline;justify-content:space-between;gap:.3rem 1rem;flex-wrap:wrap;font-weight:bold;margin-bottom:.5rem}
+#as-of {color:#e4f0e8;font-weight:normal;font-size:.875rem}
+.search-strip {display:grid;grid-template-columns:1fr auto;gap:.55rem}
+#view-reports {background:#ffcc64;border:0;color:#123b3b;font-size:1rem;font-weight:800;min-width:13rem}
+#view-reports:hover {background:#ffdf90}
+.directions {display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;margin-top:.75rem}
+.directions a {margin:0;color:#fff9e1;font-size:.875rem;font-weight:600;line-height:1.4}
+#report-search :focus-visible, #browse :focus-visible {outline-color:#ffcc64}
+#query,#explorer,#regions,#road,#browse,#map-panel,#event-list {scroll-margin-top:6.5rem}
+#active-filters {display:flex;gap:.7rem;align-items:center;margin-top:.6rem;color:var(--lime);font-size:.9rem;line-height:1.35}
+#active-filters span {overflow-wrap:anywhere}
+#clear-search {margin-left:auto;padding:.3rem .7rem;border-color:#c4dcca;min-height:35px;white-space:nowrap}
+.quick-row {padding:.85rem 0 .5rem;gap:.5rem 1rem}
+#quick-searches {gap:.4rem;flex:1 1 auto}
+#quick-searches button {background:var(--white);min-height:39px;overflow-wrap:anywhere}
+#quick-searches button:hover {background:var(--soft);border-color:var(--green)}
+#quick-searches button[aria-pressed=true] {color:white;background:var(--green)}
+.watch-list:empty {display:none}
+.notice {margin:.5rem 0;padding:.65rem .8rem;border-left:4px solid #e7a541;background:#fff1ca;color:var(--ink)}
+.province-picker {padding:1rem 0 0;border:0}
+.province-picker>div {grid-template-columns:repeat(5,minmax(0,1fr));gap:.55rem}
+.province-picker>div a {padding:.75rem .9rem;line-height:1.2;background:var(--white)}
+.province-picker>div a[aria-current] {background:var(--green)}
+.province-picker b {font-size:clamp(.925rem,1.4vw,1.125rem)}
+.province-picker span {font-size:.8rem;max-width:23ch;hyphens:none;text-wrap:pretty}
+.guide-note,.hero-note,.province-picker p {font-size:.9rem;max-width:none;line-height:1.45;color:var(--muted)}
+.hero-note {margin:0 0 1rem}
+.capture-bar {padding:1rem 1.2rem;gap:1rem}
+.stats {padding-bottom:1rem;margin:1.15rem 0 2rem}
+.stats strong {font:750 clamp(1.5rem,2.8vw,2.3rem)/1.1 Arial,sans-serif;letter-spacing:-.045em;margin-bottom:.3rem}
+.section-title {margin-bottom:.85rem}
+.section-title h2,.map-heading h3,.detail h3,.method h2 {font:bold clamp(1.5rem,2.6vw,2rem)/1.16 Arial,sans-serif;letter-spacing:-.035em}
+.section-title h2 {margin:0}
+.filters {grid-template-columns:repeat(4,minmax(0,1fr))}
+.filters label,.workspace>* {min-width:0}
+.guide-note {margin:.7rem 0}
+.event-list .empty {padding:1.5rem}
+.empty button {margin:.5rem 1rem}
+.receipt-panel {position:sticky;top:5.5rem}
+#browse {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;background:var(--ink);color:white;padding:.65rem;border-radius:5px 5px 0 0}
+#browse button {min-height:39px;padding:.5rem .7rem;color:white;border-color:#92b8ab}
+#browse button:disabled {cursor:default}
+#browse a,#report-position {font-size:.9rem;font-weight:bold;padding:.25rem .15rem}
+#report-position {font-variant-numeric:tabular-nums}
+#return-card {margin-left:auto}
+.receipt-panel .detail {position:static;border-top:0;border-radius:0 0 5px 5px;max-height:calc(100dvh - 14rem);overflow-wrap:anywhere}
+.detail .links {flex-wrap:wrap;gap:.65rem}
+.detail:focus-visible {outline-offset:-3px}
+#washington h1,#history-heading {font-family:Arial,Helvetica,sans-serif;font-weight:bold;letter-spacing:-.055em}
+@media(max-width:1050px) {
+  .hero {min-height:0;height:20.8vw}
+  .filters {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .province-picker>div a {padding:.7rem .5rem}
+  .section-title {flex-wrap:wrap;gap:.8rem}
+}
+@media(max-width:850px) {
+  .hero h1 {font-size:6.55vw}
+  .sign {gap:.5rem .7rem}
+  .sign .eyebrow {font-size:.78rem}
+  .province-picker>div {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .topbar,main,footer {padding-inline:.82rem}
+  .topbar {height:auto;min-height:49px;gap:.4rem;flex-wrap:wrap;padding-block:.55rem}
+  .topbar nav {gap:.75rem}
+  .brand {font-size:1.03rem}
+  .area-switch {margin:.5rem 0;gap:.3rem;align-items:stretch;flex-wrap:nowrap}
+  .area-switch button {font-size:.82rem;line-height:1.15;padding:.5rem .3rem;flex:1.25 1 0}
+  .area-switch #ca-switch {flex:.9 1 0}
+  .hero {height:clamp(128px,29vw,192px);padding:.9rem;background-size:80% 100%;position:relative;isolation:isolate;background-image:none}
+  .hero::before {
+    content:'';position:absolute;inset:0 0 0 25%;background:url('./pass.svg') 78% bottom / auto 100% no-repeat;
+    mask-image:linear-gradient(90deg,transparent,#000 42%);z-index:-1;border-top-right-radius:8px;
+  }
+  .sign {gap:.45rem;width:43%}
+  .hero h1 {font-size:clamp(2.05rem,8.8vw,3.5rem);line-height:.96;max-width:4.7em}
+  .hero .route-number {font-size:.875rem;border-width:2px;padding:.34rem}
+  .hero .eyebrow {font-size:.75rem}
+  #report-search {padding:.9rem}
+  #as-of {font-size:.8rem}
+  .search-strip {grid-template-columns:1fr;gap:.45rem}
+  .directions {gap:.6rem 1rem}
+  .directions a {font-size:.825rem}
+  #quick-searches {flex-wrap:nowrap;overflow:auto;padding:.3rem;scroll-snap-type:x proximity}
+  #quick-searches button {flex:none;scroll-snap-align:start}
+  #quick-searches button:focus-visible {outline-offset:-3px}
+  .quick-row {padding:.4rem 0 0;gap:.1rem}
+  .notice {font-size:.85rem}
+  .province-picker>div {grid-template-columns:1fr;padding:0}
+  .province-picker>div a {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .province-picker b {font-size:1rem}
+  .province-picker span {text-align:right;max-width:22ch}
+  .export-actions {justify-content:flex-start}
+  .capture-actions {flex-wrap:wrap}
+  .stats {grid-template-columns:1fr 1fr;gap:.9rem}
+  .stats div:nth-child(3) {padding:0;border:0}
+  .stats span {font-size:.9rem}
+  .comparison-controls {grid-template-columns:1fr}
+  .comparison-controls>span {display:none}
+  .comparison-controls select,.results-heading select {font-size:1rem}
+  .receipt-panel {position:static;order:-1}
+  .receipt-panel .detail {max-height:none}
+  #browse {display:grid;grid-template-columns:1fr auto 1fr;text-align:center}
+  #browse button {font-size:.8rem;padding:.4rem .25rem}
+  #return-card {grid-column:1/3;margin:0}
+  #browse a,#report-position {font-size:.82rem}
+}
+@media(max-width:530px){.hero .eyebrow {display:none}}
+@media(max-width:410px){
+  .filters {grid-template-columns:minmax(0,1fr)}
+  .sign {width:47%}
+  .sign .route-number {grid-column:1}
+  .results-heading {flex-wrap:wrap}
+  .comparison-controls label {min-width:0}
+}

@@ -15,6 +15,10 @@ DriveBC supplies the BC archive. Alberta, Manitoba, New Brunswick and Ontario us
 In Washington State, compare the same lane type at Peace Arch, Pacific Highway, Lynden and Sumas. Check WSDOT now reads the latest public report for the northbound lanes. Try Tacoma under Travel times, select a trip and choose a second route. Compare the minutes above each route’s average. On the map, narrow I-5 to one direction and choose a date within a project’s span.
 <!-- /coolcode:guide -->
 
+## Finding a report
+
+On a provincial page, type a road, place or event ID and press Enter to open a matching report. Select a quick search again to remove it. The search shows the chosen capture time and any additional filters. Where a comparison is active, matching reports include both sides of that comparison. Use Previous and Next to step through the filtered order, then Show in list to return to that event. Use the provincial service for current travel information.
+
 ## Washington State
 
 The top switch keeps the current Canadian filters, selected comparison and Washington controls in the same tab. Opening Washington directly skips loading the Canadian archive. Dates in Washington views use the reporting state’s local clock.

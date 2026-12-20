@@ -11,7 +11,7 @@ const keys=['query','road','area','severity','type','status','since','change'];
 const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value:Number.isFinite(Date.parse(value))?new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not supplied';
 const create=(tag,text,cls)=>{const node=document.createElement(tag); if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 const roadMap=createRoadMap({container:$('road-map'),status:$('map-status'),tileStatus:$('map-tile-status'),fitButton:$('map-fit'),selectedButton:$('map-selected'),toggleButton:$('map-toggle'),body:$('map-body'),attribution:$('map-attribution'),onSelect:id=>selectEvent(id,{fromMap:true}),onDetails:()=>{const heading=$('detail').querySelector('h3');$('detail').scrollIntoView({behavior:'smooth',block:'start'});heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});}});
-function selectEvent(id,{fromMap=false}={}){const index=state.filtered.findIndex(row=>row.event.id===id);if(index<0)return;state.selected=id;if(index>=state.limit){state.limit=Math.ceil((index+1)/50)*50;renderList();}renderDetail();highlight();if(!fromMap&&matchMedia('(max-width:700px)').matches)$('detail').scrollIntoView({behavior:'smooth',block:'start'});}
+function selectEvent(id,{fromMap=false,stepping=false}={}){const index=state.filtered.findIndex(row=>row.event.id===id);if(index<0)return;state.selected=id;if(index>=state.limit){state.limit=Math.ceil((index+1)/50)*50;renderList();}renderDetail();highlight();if(!fromMap&&!stepping&&matchMedia('(max-width:700px)').matches)showReport();}
 function message(text){$('message').textContent=text;}
 async function json(url,options={}){const response=await fetch(url,{...options,signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error(`Saved data request failed (${response.status}).`);return response.json();}
 function filters(){return Object.fromEntries(keys.map(k=>[k,$(k).value]));}
@@ -27,17 +27,95 @@ const latest=state.manifest.captures[0];$('capture-time').textContent=latest?dat
 const picks=suggestions(state.rows,state.config.quickSearches);
 $('quick-searches').replaceChildren(...picks.map(({query,count,filter})=>{
  const b=create('button',(filter.road ? 'Road · ' : '')+query+' ('+count.toLocaleString()+')');
- b.addEventListener('click',()=>applyFilters(filter));
+ b.dataset.filter = filter.road ? 'road' : 'query';
+ b.value = filter.road || filter.query;
+ b.addEventListener('click', () => {
+   state.selected = null;
+   applyFilters(b.getAttribute('aria-pressed') === 'true' ? {} : filter);
+ });
  return b;
 }));
 $('compare-note').textContent=result.reason;$('change').disabled=!result.comparable;if(!result.comparable)$('change').value='';$('scope-note').textContent=`Capture scope: ${Object.entries(current.scope.filters).map(([k,v])=>`${k}=${v}`).join(' · ')||'Provider defaults'}. Browse ${state.manifest.captures.length} retained observations; older committed versions remain in repository history.`;$('save-json').disabled=false;$('save-csv').disabled=false;renderRows();}
-function renderRows(){if(!state.current)return;state.limit=50;const filtered=filterRows(state.rows,filters());const rank={MAJOR:0,MODERATE:1,MINOR:2,UNKNOWN:3};filtered.sort((a,b)=>$('sort').value==='road'?label(a.event).localeCompare(label(b.event),undefined,{numeric:true}):$('sort').value==='severity'?(rank[a.event.severity]??4)-(rank[b.event.severity]??4)||Date.parse(b.event.updated)-Date.parse(a.event.updated):Date.parse(b.event.updated)-Date.parse(a.event.updated));state.filtered=filtered;$('result-count').textContent=`${filtered.length.toLocaleString()} of ${state.rows.length.toLocaleString()} records · ${date(state.current.capturedAt)}`;renderList();if(!filtered.some(r=>r.event.id===state.selected))state.selected=filtered[0]?.event.id??null;roadMap.update(filtered,state.selected,state.config?.map);renderDetail();highlight();}
+function showReport(){
+  if (!state.filtered.length) {
+    $('event-list').focus();
+    return;
+  }
+  $('detail').focus({preventScroll:true});
+  $('browse').scrollIntoView({block:'start'});
+}
+$('report-search').addEventListener('submit', event => {
+  event.preventDefault();
+  showReport();
+});
+function stepReport(direction) {
+  const index = state.filtered.findIndex(row => row.event.id === state.selected);
+  const row = state.filtered[index + direction];
+  if (!row) return;
+  selectEvent(row.event.id, {stepping:true});
+  const button = direction > 0 ? 'next-report' : 'previous-report';
+  if ($(button).disabled) $(direction > 0 ? 'previous-report' : 'next-report').focus();
+  if (matchMedia('(max-width:700px)').matches) $('browse').scrollIntoView({block:'start'});
+}
+$('previous-report').onclick = () => stepReport(-1);
+$('next-report').onclick = () => stepReport(1);
+$('return-card').onclick = () => {
+  const index = state.filtered.findIndex(row => row.event.id === state.selected);
+  if (index >= state.limit) {
+    state.limit = Math.ceil((index + 1) / 50) * 50;
+    renderList();
+  }
+  const selected = $('event-list').querySelector('[aria-pressed=true]');
+  selected?.focus({preventScroll:true});
+  selected?.scrollIntoView({block:'center'});
+};
+function updateBrowse() {
+  const index = state.filtered.findIndex(row => row.event.id === state.selected);
+  const total = state.filtered.length;
+  $('browse').hidden = index < 0;
+  $('previous-report').disabled = index <= 0;
+  $('next-report').disabled = index + 1 >= total;
+  $('report-position').textContent = index < 0 ? '' : (index + 1).toLocaleString() + ' of ' + total.toLocaleString();
+  $('view-reports').disabled = false;
+  $('view-reports').textContent = 'See reports (' + total.toLocaleString() + ') ↓';
+  $('as-of').textContent = 'Capture · ' + date(state.current.capturedAt);
+  $('detail').scrollTop = 0;
+}
+$('clear-search').onclick = () => {
+  applyFilters({});
+  $('query').focus();
+};
+function renderRows(){if(!state.current)return;state.limit=50;
+ const currentFilters = filters();
+ const active = keys.filter(k => k !== 'query' && currentFilters[k]).map(k => {
+   const input = $(k);
+   const name = input.closest('label').firstChild.textContent;
+   return name + ' · ' + (input.selectedOptions?.[0]?.textContent ?? input.value);
+ });
+ $('active-filters').hidden = !active.length;
+ $('active-filters').firstElementChild.textContent = active.join(' / ');
+
+ for (const button of $('quick-searches').children) {
+   const match = keys.every(key => currentFilters[key] === (key === button.dataset.filter ? button.value : ''));
+   button.setAttribute('aria-pressed', String(match));
+ }
+ const filtered=filterRows(state.rows,currentFilters);const rank={MAJOR:0,MODERATE:1,MINOR:2,UNKNOWN:3};filtered.sort((a,b)=>$('sort').value==='road'?label(a.event).localeCompare(label(b.event),undefined,{numeric:true}):$('sort').value==='severity'?(rank[a.event.severity]??4)-(rank[b.event.severity]??4)||Date.parse(b.event.updated)-Date.parse(a.event.updated):Date.parse(b.event.updated)-Date.parse(a.event.updated));state.filtered=filtered;$('result-count').textContent=`${filtered.length.toLocaleString()} of ${state.rows.length.toLocaleString()} records · ${date(state.current.capturedAt)}`;renderList();if(!filtered.some(r=>r.event.id===state.selected))state.selected=filtered[0]?.event.id??null;roadMap.update(filtered,state.selected,state.config?.map);renderDetail();highlight();}
 const changeLabel={appeared:'Appeared',changed:'Changed',unchanged:'Unchanged',absent:'No longer in capture',baseline:'First observation'};
-function renderList(){const list=$('event-list');list.replaceChildren();if(!state.filtered.length)list.append(create('p','No events match this view. Try another road, clear filters or choose a different capture.','empty'));for(const row of state.filtered.slice(0,state.limit)){const e=row.event;const b=create('button',undefined,'event-card');b.type='button';b.dataset.event=e.id;b.setAttribute('aria-pressed',String(state.selected===e.id));const top=create('div',undefined,'event-top');top.append(create('span',words(e.event_type),'eyebrow'),create('span',(province==='bc'?words(e.severity??'unknown'):e.id.includes('/projects/')?'Project':'511 event'),`badge ${String(e.severity).toLowerCase()}`));b.append(top,create('h3',label(e)),create('p',e.description||'No description supplied.'));const meta=create('div',undefined,'event-meta');meta.append(create('span',(e.areas??[]).map(a=>a.name).filter(Boolean).join(' · ')||publisher),create('span',`Updated ${date(e.updated)}`));b.append(meta);if(row.change!=='baseline'&&row.change!=='unchanged')b.append(create('span',changeLabel[row.change],`badge ${row.change}`));b.addEventListener('click',()=>selectEvent(e.id));list.append(b);}$('more').hidden=state.filtered.length<=state.limit;}
+function renderList(){const list=$('event-list');list.replaceChildren();if(!state.filtered.length){
+ const empty = create('div', undefined, 'empty');
+ empty.append(create('p', 'No events match this view. Try another road or choose a different capture.'));
+ const back = create('a', 'Edit search');
+ back.href = '#query';
+ const clear = create('button', 'Clear all filters', 'secondary');
+ clear.type = 'button';
+ clear.addEventListener('click', () => { applyFilters({}); $('query').focus(); });
+ empty.append(back, clear);
+ list.append(empty);
+}for(const row of state.filtered.slice(0,state.limit)){const e=row.event;const b=create('button',undefined,'event-card');b.type='button';b.dataset.event=e.id;b.setAttribute('aria-pressed',String(state.selected===e.id));const top=create('div',undefined,'event-top');top.append(create('span',words(e.event_type),'eyebrow'),create('span',(province==='bc'?words(e.severity??'unknown'):e.id.includes('/projects/')?'Project':'511 event'),`badge ${String(e.severity).toLowerCase()}`));b.append(top,create('h3',label(e)),create('p',e.description||'No description supplied.'));const meta=create('div',undefined,'event-meta');meta.append(create('span',(e.areas??[]).map(a=>a.name).filter(Boolean).join(' · ')||publisher),create('span',`Updated ${date(e.updated)}`));b.append(meta);if(row.change!=='baseline'&&row.change!=='unchanged')b.append(create('span',changeLabel[row.change],`badge ${row.change}`));b.addEventListener('click',()=>selectEvent(e.id));list.append(b);}$('more').hidden=state.filtered.length<=state.limit;}
 function highlight(){for(const n of document.querySelectorAll('[data-event]'))n.setAttribute('aria-pressed',String(n.dataset.event===state.selected));roadMap.select(state.selected);}
 function addLink(parent,text,url){if(!url)return;const a=create('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);}
 function dlRow(dl,key,value){const wrap=create('div');wrap.append(create('dt',key),create('dd',value));dl.append(wrap);}
-function renderDetail(){state.historyToken++;const panel=$('detail');panel.replaceChildren();const row=state.filtered.find(r=>r.event.id===state.selected);if(!row){const d=create('div',undefined,'detail-placeholder');d.append(create('h3','Every update has a trail.'),create('p','Select a matching event to inspect its dated source record.'));panel.append(d);return;}const e=row.event;panel.append(create('p','EVENT RECEIPT / '+publisher,'eyebrow'),create('span',province==='bc'?`${words(e.status)} · ${words(e.severity??'unknown')}`:'In published layer','badge'),create('h3',label(e)),create('p',e.id,'event-id'));const links=create('div',undefined,'links');
+function renderDetail(){updateBrowse();state.historyToken++;const panel=$('detail');panel.replaceChildren();const row=state.filtered.find(r=>r.event.id===state.selected);if(!row){const d=create('div',undefined,'detail-placeholder');d.append(create('h3','Every update has a trail.'),create('p','Select a matching event to inspect its dated source record.'));panel.append(d);return;}const e=row.event;panel.append(create('p','EVENT RECEIPT / '+publisher,'eyebrow'),create('span',province==='bc'?`${words(e.status)} · ${words(e.severity??'unknown')}`:'In published layer','badge'),create('h3',label(e)),create('p',e.id,'event-id'));const links=create('div',undefined,'links');
 const self=new URL(location.href);
 self.search=new URLSearchParams({q:e.id});
 self.hash='explorer';

@@ -21,7 +21,7 @@ function render(){
     opened=view;
     import('./washington.mjs').then(m=>{if(!$('washington').hidden)m.show(opened);});
   }else {
-    import('./app.mjs');
+    import('./app.mjs?v=parkway');
     window.dispatchEvent(new Event('resize'));
   }
 }
