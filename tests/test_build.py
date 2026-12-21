@@ -1,4 +1,7 @@
+from html import unescape
 import json
+import re
+import struct
 from pathlib import Path
 import shutil
 import sys
@@ -6,6 +9,7 @@ import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, metadata
+from pages import page_head
 
 
 class BuildTests(unittest.TestCase):
@@ -35,6 +39,56 @@ class BuildTests(unittest.TestCase):
         self.assertTrue((self.root / "dist/detour-model.mjs").is_file())
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
+
+    def test_every_province_has_its_own_search_and_social_metadata(self):
+        build(self.root)
+        dist = self.root / "dist"
+        image = (dist / "road-pulse.png").read_bytes()
+        self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">II", image[16:24]), (1200, 630))
+        base = "https://coolcode.ca/roadpulse/"
+        for code, info in json.loads((dist / "provinces.json").read_text()).items():
+            with self.subTest(province=code):
+                head = (dist / info["path"] / "index.html").read_text().split("</head>")[0]
+                url = base + info["path"]
+                self.assertEqual(re.findall(r'<link rel="canonical" href="([^"]+)">', head), [url])
+                titles = re.findall(r"<title>(.*?)</title>", head)
+                self.assertEqual(len(titles), 1)
+                title = unescape(titles[0])
+                tags = re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)">', head)
+                meta = {key: unescape(value) for key, value in tags}
+                self.assertEqual(len(tags), len(meta), "Duplicate metadata")
+                if code == "bc":
+                    self.assertIn("BC Road Closures", title)
+                    self.assertIn("Northbound Border Wait", title)
+                    self.assertIn("BC road closures", meta["description"])
+                    self.assertIn("compare northbound border waits", meta["description"])
+                else:
+                    self.assertEqual(title, info["name"] + " Road Reports, Construction and Event History · CoolCode")
+                    self.assertTrue(meta["description"].startswith(info["coverage"]))
+                self.assertEqual(meta["og:url"], url)
+                self.assertEqual(meta["twitter:card"], "summary_large_image")
+                for prefix in ("og:", "twitter:"):
+                    self.assertEqual(meta[prefix+"title"], title)
+                    self.assertEqual(meta[prefix+"description"], meta["description"])
+                    self.assertEqual(meta[prefix+"image"], base+"road-pulse.png")
+                    self.assertTrue(meta[prefix+"image:alt"])
+                scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', head)
+                self.assertEqual(len(scripts), 1)
+                app = json.loads(scripts[0])
+                self.assertEqual(app["@type"], "WebApplication")
+                self.assertIn(info["name"], app["name"])
+                self.assertEqual(app["url"], url)
+                self.assertEqual(app["description"], meta["description"])
+                self.assertEqual(app["image"], meta["og:image"])
+
+    def test_province_copy_cannot_end_a_json_ld_block(self):
+        payload = 'A & B "road" </script><script>alert(1)</script>'
+        head = page_head("on", {"name": "Ontario", "path": "ontario/", "coverage": payload})
+        self.assertEqual(head.count("</script>"), 1)
+        self.assertIn("A &amp; B &quot;road&quot; &lt;/script&gt;", head)
+        data = json.loads(head.split('type="application/ld+json">')[1].split("</script>")[0])
+        self.assertTrue(data["description"].startswith(payload))
 
     def test_washington_credit_is_visible_and_travels_with_the_download(self):
         source = json.loads((self.root / "web/data/wa/archive.json").read_text())

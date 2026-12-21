@@ -1,12 +1,65 @@
 """Use the same map and comparison controls on separate provincial pages."""
 from html import escape
-import re
 import json
 
 BASE='https://coolcode.ca/roadpulse/'
 
+CARD=BASE+'road-pulse.png'
+CARD_ALT='Road Pulse by CoolCode.ca, with a winding highway through a mountain pass at sunset.'
+
+
+def page_head(code, info):
+    """Keep the search result and the previews for a provincial URL in sync."""
+    url=BASE+info['path']
+    title=info['name']+' Road Reports, Construction and Event History · CoolCode'
+    description=info['coverage']+' Compare saved reports, inspect schedules and map matching roads.'
+    if code=='bc':
+        title='BC Road Closures & Northbound Border Wait Comparison · Road Pulse'
+        description=('Map saved BC road closures, explore DriveBC history and compare northbound border waits '
+                     'at Peace Arch and Pacific Highway with your extra driving time.')
+
+    app={
+        '@context':'https://schema.org',
+        '@type':'WebApplication',
+        'name':'Road Pulse · '+info['name'],
+        'url':url,
+        'description':description,
+        'image':CARD,
+        'inLanguage':'en-CA',
+        'applicationCategory':'TravelApplication',
+        'operatingSystem':'Any',
+        'browserRequirements':'Requires JavaScript',
+        'isAccessibleForFree':True,
+        'offers':{'@type':'Offer','price':'0','priceCurrency':'CAD'},
+        'isPartOf':{'@type':'WebSite','name':'CoolCode','url':'https://coolcode.ca/'}
+    }
+    # Script data is raw text. Prevent closing tags without HTML-escaping JSON.
+    structured=json.dumps(app,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+    return f"""<title>{escape(title)}</title>
+<meta name="description" content="{escape(description)}">
+<link rel="canonical" href="{escape(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CoolCode">
+<meta property="og:locale" content="en_CA">
+<meta property="og:url" content="{escape(url)}">
+<meta property="og:title" content="{escape(title)}">
+<meta property="og:description" content="{escape(description)}">
+<meta property="og:image" content="{CARD}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{CARD_ALT}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{escape(title)}">
+<meta name="twitter:description" content="{escape(description)}">
+<meta name="twitter:image" content="{CARD}">
+<meta name="twitter:image:alt" content="{CARD_ALT}">
+<script type="application/ld+json">{structured}</script>"""
+
 
 def publish(stage, template):
+    if template.count('<!-- province metadata -->') != 1:
+        raise ValueError('Expected one province metadata slot')
     provinces=json.loads((stage/'provinces.json').read_text())
     latest={}
     for code in provinces:
@@ -43,18 +96,12 @@ def publish(stage, template):
         <a href="https://511nl.ca/">Newfoundland and Labrador</a> · <a href="https://511yukon.ca/">Yukon</a> ·
         <a href="https://drivenwt.ca/">Northwest Territories</a></details>"""
         page=template.replace('href="./','href="'+prefix).replace('src="./','src="'+prefix)
-        description=escape(info['coverage']+' Compare saved reports, inspect schedules and map matching roads.')
-        if code=='bc':
-            description='Map BC road reports, explore DriveBC highway history and compare northbound border waits at Peace Arch and Pacific Highway against your extra driving time.'
-        page=re.sub(r'<meta name="description" content="[^"]*">',lambda _:f'<meta name="description" content="{description}">',page)
         page=page.replace('<body ',f'<body data-province="{code}" data-publisher="{escape(label)}" ')
         page=page.replace('<!-- province navigation -->',nav).replace('<!-- province name -->',name)
         page=page.replace('<!-- coverage -->',escape(info['coverage'])).replace('<!-- attribution -->',attribution)
         page=page.replace('<!-- licence -->',licence).replace('<!-- status explanation -->',status)
         page=page.replace('</div></main>',other_regions+'</div></main>').replace('British Columbia / Road observations',name+' / Road observations')
-        page=page.replace('BC Road Closures, Construction and Reopening History',name+' Road Reports, Construction and Event History')
         page=page.replace('class="route-number">BC','class="route-number">'+code.upper())
-        page=page.replace('href="'+BASE+'"','href="'+BASE+info['path']+'"')
         page=page.replace('https://www.drivebc.ca/',info['live']).replace('at DriveBC ↗','at '+publisher+' ↗').replace('>DriveBC</a>','>'+publisher+'</a>')
         if code!='bc':
             page=page.replace('<option value="ACTIVE">Active, including planned</option><option value="ARCHIVED">Archived by source</option>','<option value="PUBLISHED">In the published layer</option>')
@@ -62,6 +109,7 @@ def publish(stage, template):
             page=page.replace('major severity','projects' if code=='on' else 'closure reports')
             page=page.replace('<span><i class="map-swatch major-swatch"></i>Major</span>','').replace('<span><i class="map-swatch moderate-swatch"></i>Moderate</span>','').replace('Minor / unknown','Published report')
             page=page.replace('<option value="severity">Severity</option>','')
+        page=page.replace('<!-- province metadata -->',page_head(code,info))
         target=stage/info['path']
         target.mkdir(exist_ok=True)
         (target/'index.html').write_text(page,encoding='utf-8')
