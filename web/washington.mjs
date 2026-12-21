@@ -1,4 +1,5 @@
 import {crossings,lanes,laneReadings,highway,compareRoutes,workRecords,filterWork} from './washington-model.mjs';
+import {detour,laneCrossings,laneWait,readDetour} from './detour-model.mjs';
 import {leaflet} from './map-view.mjs';
 
 const $=id=>document.getElementById('wa-'+id);
@@ -44,12 +45,20 @@ $('check').onclick=async()=>{
   $('message').textContent='Requesting the latest lane reports…';
   try {
     const newest=laneReadings(await json(BORDERS));
-    const latest=Math.max(...[...newest.values()].map(row=>row.time));
-    if(Date.now()-latest>3600000 || latest>Date.now()+600000) throw Error();
+    const now=Date.now();
+    if(![...newest.values()].some(({time})=>now-time<=3600000 && time-now<=300000)) throw Error();
     live=newest;
-    $('message').textContent='WSDOT response · See each lane’s reading time. The chart below still uses saved checks.';
+    // Expire stale lane comparisons even if the page is left open.
+    for (const t of new Set([...newest.values()].map(r=>r.time))) {
+      const delay=t+3600001-Date.now();
+      if(delay>0 && delay<=3900001) setTimeout(()=>{if(live===newest && view==='washington')renderBorder();},delay);
+    }
+    $('message').textContent='WSDOT response · See each lane’s reading time.'+
+      (archive?' The chart below still uses saved checks.':' Saved checks are unavailable.');
   }catch{
-    live=null;$('message').textContent='No recent WSDOT response. Showing saved estimates. Check the official border page before travelling.';
+    live=null;
+    $('message').textContent='No recent WSDOT response.'+(archive?' Showing saved estimates.':'')+
+      ' Check the official border page before travelling.';
   }finally{$('check').disabled=false;renderBorder();}
 };
 
@@ -75,27 +84,152 @@ function trail(panel,title,group,id,slot=1) {
     rows.length===1?'One saved observation so far. Later checks will appear here.':
     rows.length+' saved observations · newest first. Blank readings are unavailable.');
 }
+// Driving time is entered by the visitor. The wait difference is the break-even detour.
+let linkWarning = '', preferredPair = [];
+function openDetour() {
+  const params = new URL(location.href).searchParams;
+  const choice = readDetour(params, archive.samples);
+  if (view === 'washington' && (params.has('from') || params.has('check')))
+    requestAnimationFrame(()=>{if (view === 'washington') $('sample').scrollIntoView();});
+  if (choice.error) {
+    linkWarning = choice.error + ' Showing the latest saved check with default choices.';
+    return;
+  }
+  $('date').value = choice.index;
+  $('lane').value = choice.lane;
+  $('extra').value = choice.extra;
+  setPair(choice.from, choice.to);
+}
+function setPair(...selection) {
+  // A switch to a single-lane feed must not reverse the passenger's pair on return.
+  if (selection.length) preferredPair = selection;
+  const [from, to] = preferredPair;
+  const options = laneCrossings($('lane').value, {saved:sample(), live});
+  const ids = options.map(c=>c[3]);
+  for (const field of [$('from'), $('to')]) {
+    field.replaceChildren(...options.map(([,place,,id])=>new Option(place, id)));
+    field.disabled = options.length < 2;
+  }
+  $('from').value = ids.includes(from) ? from : ids[0];
+  $('to').value = ids.includes(to) && to !== $('from').value ? to : ids.find(id=>id !== $('from').value);
+  $('swap').disabled = options.length < 2;
+  for (const option of $('from').options) option.disabled = option.value === $('to').value;
+  for (const option of $('to').options) option.disabled = option.value === $('from').value;
+}
+const span = ([a,b]) => (a === b ? a : a+'–'+b)+' min';
+function drawDetour() {
+  const lane = $('lane').value, from = $('from').value, to = $('to').value;
+  const extra = $('extra').valueAsNumber, saved = sample();
+  const result = detour({from, to, lane, extra, saved, live});
+  const panel = $('reading');
+  $('detour').hidden = false;
+  $('extra').setAttribute('aria-invalid', String(!$('extra').validity.valid));
+  for (const b of $('presets').children) b.setAttribute('aria-pressed', String(extra === Number(b.value)));
+  const stamp = live ? 'WSDOT response' : 'Saved · '+when(saved?.checked);
+  panel.replaceChildren(node('small',stamp+' · '+lanes[lane]+' northbound'));
+  $('share').hidden = !!result.error || !archive;
+  $('copy').hidden = $('share').hidden || !navigator.clipboard?.writeText;
+  $('copy').textContent = 'Copy link';
+  $('latest').hidden = !archive || !!live || $('date').value === '0';
+  $('example').hidden = true;
+  if (result.error) {
+    panel.append(node('h3','No comparison'),node('p', result.error));
+  } else {
+    const [low, high] = result.saving, [gapLow,gapHigh] = result.gap;
+    const name = crossings.find(c=>c[3] === to)[1];
+    const verdict = low > 0 ? 'About '+span(result.saving)+' faster via '+name :
+      high < 0 ? 'About '+span([-high,-low])+' longer via '+name :
+      low === high ? 'About the same time' : 'Too close to call';
+    const threshold = gapLow > 0 ? 'Break-even point · '+span(result.gap)+' of extra driving' :
+      gapHigh < 0 ? 'The wait alone was '+span([-gapHigh,-gapLow])+' longer via '+name+'.' :
+      gapLow === gapHigh ? 'Both waits were equal. Any extra driving adds time.' :
+      'The wait estimates overlap. The detour could save at most '+gapHigh+' min in line.';
+    panel.append(node('h3',verdict),node('p',threshold));
+    const max = Math.max(1,result.rows[0].range[1],result.rows[1].range[1]+extra);
+    const sameTime = result.rows[0].time === result.rows[1].time;
+    for (const [i,row] of result.rows.entries()) {
+      const drive = i ? extra : 0;
+      const labels = node('div','','detour-math'), bar = node('div','','detour-bar');
+      const [road,place] = crossings.find(c=>c[3] === (i ? to : from));
+      labels.append(node('b',place+' · '+highway(road)),
+        node('span',row.label+' wait'+(i ? ' + '+drive+' min extra' : '')));
+      bar.setAttribute('aria-hidden','true');
+      for (const amount of [row.range[1],drive]) {
+        const part = node('span');
+        part.style.width = 100*amount/max+'%';
+        bar.append(part);
+      }
+      panel.append(labels,bar);
+      if (!sameTime || i) panel.append(node('small',(sameTime ? 'Both readings · ' : '')+when(row.time)));
+    }
+    const url = new URL('./',import.meta.url);
+    url.search = new URLSearchParams({view:'washington',from,to,extra});
+    if (lane) url.searchParams.set('lane',lane);
+    if (!live) url.searchParams.set('check',Date.parse(saved.checked)/1000);
+    $('share').href = url;
+    $('share').textContent = live ? 'Link to pair with latest saved waits' : 'Link to this comparison';
+    if (!live && low <= 0) {
+      const example = archive.samples.findIndex(s=>detour({from,to,lane,extra,saved:s}).saving?.[0]>0);
+      $('example').hidden = example<0;
+      $('example').value = example;
+    }
+  }
+  if (result.error && result.rows) {
+    for (const [i,row] of result.rows.entries())
+      panel.append(node('p',crossings.find(c=>c[3] === (i ? to : from))[1]+' · '+row.label+' · '+when(row.time)));
+  }
+}
+for (const value of [0,5,10,20]) {
+  const preset = button(String(value),()=>{$('extra').value=value;drawDetour();});
+  preset.value=value;
+  preset.setAttribute('aria-label',value+' extra minutes');
+  $('presets').append(preset);
+}
+$('extra').oninput = drawDetour;
+$('swap').onclick = ()=>{setPair($('to').value,$('from').value);drawDetour();};
+for (const id of ['from','to']) $(id).onchange = ()=>{
+  setPair($('from').value, $('to').value);
+  drawDetour();
+};
+$('copy').onclick = async()=>{
+  try {
+    await navigator.clipboard.writeText($('share').href);
+    $('copy').textContent = 'Copied';
+  } catch {
+    $('copy').textContent = 'Copy the link above manually';
+    $('share').focus();
+  }
+};
+$('example').onclick = ()=>{$('date').value=$('example').value;$('date').onchange();};
+$('latest').onclick = ()=>{$('date').value=0;$('date').onchange();};
+
 function renderBorder(){
-  if (!archive&&!live) return;
+  if (!archive&&!live) {
+    $('detour').hidden=true;
+    $('cards').replaceChildren();
+    $('lane-chart').replaceChildren();
+    $('sample').hidden=view==='work-zones';
+    return;
+  }
   const kind=$('lane').value, cards=$('cards');
-  const lanesHere=crossings.filter(([, , ,id])=>archive?.crossings[id+kind]||live?.has(id+kind));
+  const lanesHere=laneCrossings(kind,{saved:sample(),live});
   if(!lanesHere.some(c=>c[3]+kind===activeLane))activeLane=lanesHere[0]?.[3]+kind;
   const chart=$('lane-chart');
   cards.replaceChildren();chart.replaceChildren();
-  $('restore').hidden=!live;
+  $('restore').hidden=!live||!archive;
   $('sample').hidden=!!live || view==='work-zones';
   if(!live&&!$('message').textContent)$('message').textContent='Saved wait estimates · Compare the same lane type at the same check.';
+  if(linkWarning){$('message').textContent=linkWarning;linkWarning='';}
+  setPair();
+  drawDetour();
   if(!lanesHere.length){cards.append(node('p','No lane of this type is listed.'));return;}
   for (const [road,place,town,stem] of lanesHere) {
     const id=stem+kind;
-    const [time,value]=sample()?.waits[id]||[];
-    const current=live?.get(id);
+    const row=laneWait(id,{saved:sample(),live});
     const card=button('',()=>{activeLane=id;renderBorder();$('cards').querySelector('[aria-pressed=true]').focus({preventScroll:true});},id===activeLane);
-    const readTime=live?current?.time:time*1000;
-    const stale=readTime&&((live?Date.now():Date.parse(sample().checked))-readTime)>3600000;
     card.append(node('small',highway(road)+' · '+town),node('b',place),
-      node('strong',stale?'Older report':live?current?.status||'No update':mins(value)),
-      node('small',when(readTime)),node('span',activeLane===id?'History selected ↓':'Show history'));
+      node('strong',row.label),
+      node('small',when(row.time)),node('span',activeLane===id?'History selected ↓':'Show history'));
     cards.append(card);
     if (id===activeLane){
       trail(chart,place+' · '+lanes[kind].toLowerCase()+' waits','waits',id);
@@ -274,10 +408,16 @@ async function workFeed(online){
 $('check-work').onclick=async()=>{await workFeed(true);renderWork();};
 async function saved(){
   try{
-    archive=await json(new URL('archive.json',data));
+    const next=await json(new URL('archive.json',data));
+    if (!Array.isArray(next.samples) || !next.samples.length ||
+        next.samples.some(s=>!s?.waits || !Number.isFinite(Date.parse(s.checked)))) throw Error();
+    archive=next;
     archive.samples.forEach((s,i)=>$('date').add(new Option(when(s.checked),i)));
+    openDetour();
     $('cadence').textContent='Every six hours · '+archive.samples.length+' saved '+(archive.samples.length===1?'check':'checks')+'. Use the official service before travel.';
   }catch{
+    archive=null;
+    $('date').replaceChildren();
     $('cadence').textContent='The archive is unavailable. Check WSDOT before travelling.';
   }
 }

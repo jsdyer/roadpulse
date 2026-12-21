@@ -31,6 +31,8 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn('<img', page)
         self.assertNotIn('{{', page)
         self.assertIn('href="./style.css"', page)
+        self.assertIn('compare northbound border waits', page)
+        self.assertTrue((self.root / "dist/detour-model.mjs").is_file())
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 

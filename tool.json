@@ -1,7 +1,7 @@
 {
   "id": "roadpulse",
   "title": "Road Pulse",
-  "description": "Compare dated Canadian road reports, explore BC highway history, check border waits and map Washington work zones.",
+  "description": "Compare Canadian road reports, explore BC highway history, weigh border detours against waits and map Washington work zones.",
   "category": "places",
   "tags": [
     "roads",
@@ -19,6 +19,12 @@
     "Washington State",
     "border waits",
     "Peace Arch",
+    "Pacific Highway",
+    "border detour",
+    "NEXUS",
+    "Blaine",
+    "Lynden",
+    "Sumas",
     "WSDOT",
     "travel times",
     "work zones",

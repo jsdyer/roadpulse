@@ -12,6 +12,71 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def detour_smoke(browser,base,output,failures):
+ # A real WSDOT pair kept here so the scheduled archive can rotate independently.
+ page=browser.new_page(viewport={'width':1280,'height':900},timezone_id='America/Halifax')
+ page.on('pageerror',lambda e:failures.append(str(e)))
+ waits={'I5':[1797715500,35],'SR543':[1797715500,15],'I5Nexus':[1797715500,20],
+        'SR543Nexus':[1797715500,10],'SR543TrucksFast':[1797715500,5]}
+ latest={'I5':[1797798300,15],'SR543':[1797798300,15]}
+ history={'samples':[{'checked':'2026-12-20T20:27:01+00:00','waits':latest},
+                     {'checked':'2026-12-19T21:27:15+00:00','waits':waits}]}
+ page.route('**/data/wa/archive.json',lambda r:r.fulfill(json=history))
+ url=base+'?view=washington&from=I5&to=SR543&extra=10&check=1797715635'
+ page.goto(url)
+ result=page.locator('#wa-reading')
+ expect(result).to_contain_text('10 min faster via Pacific Highway')
+ expect(result).to_contain_text('20 min of extra driving')
+ expect(result).to_contain_text('1:25')
+ expect(page.locator('#wa-share')).to_have_attribute('href',url)
+ page.locator('#wa-detour').screenshot(path=output/'border-desktop.png')
+ page.locator('#wa-presets button[value="20"]').click()
+ expect(result).to_contain_text('same time')
+ page.locator('#wa-swap').click()
+ expect(result).to_contain_text('40 min longer via Peace Arch')
+ page.locator('#wa-extra').fill('-1')
+ expect(page.locator('#wa-share')).to_be_hidden()
+ page.locator('#wa-extra').fill('10')
+ page.locator('#wa-swap').click()
+ page.locator('#wa-lane').select_option('Nexus')
+ expect(result).to_contain_text('same time')
+ page.set_viewport_size({'width':375,'height':812})
+ page.goto(page.locator('#wa-share').get_attribute('href'))
+ expect(page.locator('#wa-lane')).to_have_value('Nexus')
+ expect(result).to_contain_text('same time')
+ page.locator('#wa-lane').select_option('TrucksFast')
+ expect(result).to_contain_text('Fewer than two')
+ expect(page.locator('#wa-swap')).to_be_disabled()
+ page.locator('#wa-lane').select_option('')
+ page.locator('#wa-latest').click()
+ expect(result).to_contain_text('10 min longer')
+ page.locator('#wa-example').click()
+ expect(result).to_contain_text('10 min faster')
+ page.locator('#wa-detour').screenshot(path=output/'border-mobile.png')
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ now=page.evaluate('Date.now()')
+ features=[{'attributes':{'BorderCrossingDescription':'General Purpose','StateRouteID':road,
+            'BorderReadingTime':now,'WaitTimeText':status}} for road,status in [('005','10 Min'),('543','Less Than 5 Min')]]
+ page.route('https://data.wsdot.wa.gov/**',lambda r:r.fulfill(json={'features':features}))
+ page.locator('#wa-check').click()
+ expect(result).to_contain_text('Too close to call')
+ assert 'check=' not in page.locator('#wa-share').get_attribute('href')
+ page.locator('#wa-restore').click()
+ expect(result).to_contain_text('10 min faster')
+ page.goto(url.replace('1797715635','1797715634'))
+ expect(page.locator('#wa-message')).to_contain_text('no longer in the archive')
+ # Losing both sources after a good response must clear the old comparison.
+ page.route('**/data/wa/archive.json',lambda r:r.abort())
+ page.goto(url)
+ expect(page.locator('#wa-cadence')).to_contain_text('unavailable')
+ page.locator('#wa-check').click()
+ expect(result).to_contain_text('Too close to call')
+ page.route('https://data.wsdot.wa.gov/**',lambda r:r.abort())
+ page.locator('#wa-check').click()
+ expect(page.locator('#wa-message')).to_contain_text('No recent WSDOT response')
+ expect(page.locator('#wa-detour')).to_be_hidden()
+ page.close()
+
 def main():
  output=ROOT/'browser-checks';output.mkdir(exist_ok=True)
  handler=functools.partial(QuietHandler,directory=str(ROOT/'dist'))
@@ -22,6 +87,7 @@ def main():
    browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
    page=browser.new_page(viewport={'width':1440,'height':1000},accept_downloads=True)
    failures=[];page.on('pageerror',lambda e:failures.append(str(e)))
+   detour_smoke(browser,f'http://127.0.0.1:{server.server_port}/',output,failures)
    # Never fetch OpenStreetMap tiles in automation. Interactive geometry is real;
    # this small blank image substitutes only for the background tile service.
    tile_requests=[]

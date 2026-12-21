@@ -4,7 +4,7 @@
 </head>
 <body data-tool="{{TOOL_ID}}"><a class="skip" href="#explorer">Skip to road events</a><header class="topbar"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Main"><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code ↗</a></nav></header>
 <main>
-<nav class="wa-tabs area-switch" aria-label="Road Pulse regions"><button id="ca-switch" aria-pressed="true">Canada</button><button id="history-switch" aria-pressed="false">BC highway history</button><button id="wa-switch" aria-pressed="false">Washington State</button></nav>
+<nav class="wa-tabs area-switch" aria-label="Road Pulse regions"><button id="ca-switch" aria-pressed="true">Canada</button><button id="history-switch" aria-pressed="false">BC highway history</button><button id="wa-switch" aria-pressed="false">Washington &amp; BC border</button></nav>
 <section id="highway-history" hidden>
   <p class="eyebrow">DriveBC archive / British Columbia</p>
   <h1 id="history-heading" tabindex="-1">BC highway history</h1>
@@ -94,14 +94,14 @@
   <div class="wa-heading">
     <div><p class="eyebrow">Road Pulse / Washington State</p>
     <h1 id="wa-heading" tabindex="-1">Across the border.</h1></div>
-    <p>Compare waits on the way back to BC, look for slower trips or map roadwork in Washington. <a href="https://wsdot.com/Travel/Real-time/Map/">Check current conditions ↗</a><br><small>Data provided by WSDOT · <a href="https://wsdot.wa.gov/about/policies/travel-information-disclaimer">Travel information disclaimer</a></small></p>
+    <p>See if a shorter border wait offsets a longer drive into BC. Compare travel times and map Washington roadwork. <a href="https://wsdot.com/Travel/Real-time/Map/">Check current conditions ↗</a><br><small>Data provided by WSDOT · <a href="https://wsdot.wa.gov/about/policies/travel-information-disclaimer">Travel information disclaimer</a></small></p>
   </div>
   <nav class="wa-tabs" aria-label="Explore Washington">
     <button data-wa-view="washington">BC border waits</button>
     <button data-wa-view="routes">Travel times</button>
     <button data-wa-view="work-zones">Work zone map</button>
   </nav>
-  <div id="wa-sample" class="wa-controls"><label>Saved check · Pacific time<select id="wa-date"></select></label>
+  <div id="wa-sample" class="wa-controls"><label>Saved check · Washington time<select id="wa-date"></select></label>
     <p id="wa-cadence" role="status">Opening saved checks…</p>
   </div>
   <section id="wa-washington" hidden>
@@ -110,6 +110,33 @@
       <button id="wa-check">Check WSDOT now</button><button class="secondary" id="wa-restore" hidden>Show saved waits</button>
     </div>
     <p id="wa-message" role="status"></p>
+    <div id="wa-detour" hidden>
+      <div class="detour-controls">
+        <h3><svg viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="6" fill="#105e52"/>
+          <path d="M14 34V7m-6 6 6-6 6 6M14 33Q14 22 29 15m-7-2 8 1-1 8" stroke="#fffef9" stroke-width="3" stroke-linejoin="round"/>
+        </svg>Is the detour worth it?</h3>
+        <p>How much longer would the drive take via the other crossing? Count both sides of the border and leave out time in line.</p>
+        <div class="wa-controls detour-pair">
+          <label>Usual crossing<select id="wa-from"></select></label>
+          <button class="secondary" id="wa-swap" aria-label="Swap crossings">⇄</button>
+          <label>Other crossing<select id="wa-to"></select></label>
+        </div>
+        <div class="wa-controls detour-drive">
+          <label>Extra driving (min)<input id="wa-extra" type="number" inputmode="numeric" min="0" max="1440" step="1" value="10" required></label>
+          <div id="wa-presets" role="group" aria-label="Extra minutes"></div>
+        </div>
+      </div>
+      <div class="detour-result">
+        <div id="wa-reading" role="status" aria-atomic="true"></div>
+        <div class="detour-links">
+          <a id="wa-share"></a><button id="wa-copy" hidden>Copy link</button>
+          <button id="wa-example" hidden>See a past saving</button>
+          <button id="wa-latest" hidden>Latest saved check</button>
+        </div>
+      </div>
+    </div>
+    <div class="wa-title"><h3>Crossing history</h3><a href="https://wsdot.com/travel/real-time/border-crossings">Official WSDOT waits ↗</a></div>
     <div id="wa-cards"></div>
     <p class="wa-note">Times cover the northbound queue only. No reading can mean a closed lane or an unavailable sensor. A live check requests all lanes from WSDOT and leaves the saved archive unchanged.</p>
     <div id="wa-lane-chart"></div>
@@ -145,6 +172,8 @@
   </section>
   <details id="wa-method"><summary>Washington sources, dates and privacy</summary>
     <p>The <a href="https://apps.wsdot.wa.gov/traffic/api/">Washington State Department of Transportation</a> supplies the recorded waits and travel estimates. Times on this page use Washington’s Pacific clock. The monitor samples every six hours, so peaks between checks may be missed. Stored wait estimates are in minutes. The <a href="https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoBorderCrossingTimes/FeatureServer/0">separate crossing feed</a> can display ranges such as “Less than 5 min”.</p>
+    <p>The detour compares the same northbound lane at two crossings. We subtract your extra driving time from the difference in waits. The bars show only the queue and extra drive, using the upper end of a range. We treat “less than 5 min” as 0–5 for a conservative estimate. Each source reading must be within the hour before the check, allowing five minutes for clock differences, and the pair must be within 15 minutes of each other. Check lane access and hours with WSDOT. Waits can change before you arrive.</p>
+    <p>The calculation stays in your browser. A comparison link includes the crossing pair, lane, extra minutes and saved check time. Only the latest 120 checks are kept. The link for an on-demand check opens those choices with the latest saved estimates.</p>
     <p>The <a href="https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed">WSDOT work zone feed</a> uses <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The map draws approximate segments. <a href="https://wsdot.wa.gov/about/policies/travel-information-disclaimer">WSDOT disclaimer</a>.</p>
     <p>Searches and comparisons run in this tab. Checking either feed contacts WSDOT. Viewing the map requests the displayed tiles from OpenStreetMap. <a id="wa-json" download>Download the saved wait and travel history (JSON)</a>.</p>
   </details>
@@ -169,6 +198,7 @@
       <a class="hero-map-link" href="#map-panel">Road map ↓</a>
       <a href="#road">Filters ↓</a>
       <a href="#regions">Provinces ↓</a>
+      <a href="?view=washington&amp;from=I5&amp;to=SR543&amp;extra=10">Compare BC border detours →</a>
     </div>
   </form>
   <div class="quick-row">

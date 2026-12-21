@@ -74,3 +74,39 @@
 .wa-pair{display:grid;gap:.3rem;font-size:.88rem;font-weight:700;margin-bottom:1rem}
 .wa-pair select{width:100%;min-width:0;max-width:100%;padding:.5rem;min-height:46px;border:1px solid var(--line);border-radius:.25rem;color:var(--ink);background:var(--white);font-size:1rem;font-weight:400}
 .wa-bar strong small{display:block;font-weight:400;color:var(--muted)}
+
+/* Compare the northbound queue with the same trip plus a detour. */
+#wa-detour {
+  display:grid;grid-template-columns:1fr 1fr;align-items:stretch;overflow:hidden;
+  border:1px solid var(--line);border-radius:.5rem;background:var(--white);margin:1rem 0 1.4rem
+}
+#wa-detour>div {padding:clamp(.85rem,2vw,1.45rem);min-width:0}
+#wa-detour h3 {display:flex;align-items:center;gap:.65rem;font:bold clamp(1.26rem,2.2vw,1.8rem)/1.15 Arial,sans-serif;letter-spacing:-.04em;margin:0}
+#wa-detour svg {flex-shrink:0}
+#wa-detour p {font-size:.93rem;margin:.55rem 0 .92rem}
+#wa-detour .wa-controls {display:grid;gap:.5rem}
+.detour-pair {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#wa-swap {font-size:1.4rem;padding:.4rem .6rem}
+#wa-detour .detour-drive {grid-template-columns:minmax(9rem,1fr) 1.6fr;margin-bottom:0}
+#wa-presets {display:flex;gap:.25rem}
+#wa-presets button {flex:1;min-width:0;background:var(--white);color:var(--green);border-color:var(--line);padding:.4rem}
+#wa-presets button:hover {border-color:var(--green)}
+#wa-presets button[aria-pressed=true] {background:var(--green);color:var(--white)}
+.detour-result {background:var(--ink);color:var(--white);display:flex;flex-direction:column;justify-content:space-between;gap:.8rem}
+#wa-reading small {display:block;color:#dee9df;line-height:1.35;font-size:.81rem}
+#wa-reading h3 {color:var(--lime);margin-top:.35rem}
+.detour-math {display:flex;align-items:baseline;gap:.25rem .6rem;justify-content:space-between;flex-wrap:wrap;font-size:.9rem;margin-top:.65rem;font-variant-numeric:tabular-nums}
+.detour-bar {display:flex;background:#375957;border-radius:2px;overflow:hidden;height:.55rem;margin:.25rem 0}
+.detour-bar span {background:#b5e8ca}
+.detour-bar span+span {background:repeating-linear-gradient(115deg,#ffca62 0 4px,#ffdf9e 4px 7px)}
+.detour-links {display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem 1.2rem}
+.detour-links :is(a,button) {color:inherit;background:transparent;border:0;padding:.3rem 0;border-radius:0;font:bold .88rem/1.4 Arial,sans-serif;min-height:0;text-decoration:underline;text-underline-offset:.2rem}
+.detour-links :is(a,button):focus-visible {outline-color:var(--lime)}
+@media(max-width:1050px) {
+  #wa-detour {grid-template-columns:1fr}
+}
+@media(max-width:500px) {
+  .detour-pair {grid-template-columns:minmax(0,1fr) auto}
+  #wa-swap {grid-area:1/2/3/3;align-self:center;transform:rotate(90deg)}
+  #wa-detour .detour-drive {grid-template-columns:1fr}
+}

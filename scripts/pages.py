@@ -44,6 +44,8 @@ def publish(stage, template):
         <a href="https://drivenwt.ca/">Northwest Territories</a></details>"""
         page=template.replace('href="./','href="'+prefix).replace('src="./','src="'+prefix)
         description=escape(info['coverage']+' Compare saved reports, inspect schedules and map matching roads.')
+        if code=='bc':
+            description='Map BC road reports, explore DriveBC highway history and compare northbound border waits at Peace Arch and Pacific Highway against your extra driving time.'
         page=re.sub(r'<meta name="description" content="[^"]*">',lambda _:f'<meta name="description" content="{description}">',page)
         page=page.replace('<body ',f'<body data-province="{code}" data-publisher="{escape(label)}" ')
         page=page.replace('<!-- province navigation -->',nav).replace('<!-- province name -->',name)
